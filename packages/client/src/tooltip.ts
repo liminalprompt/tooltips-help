@@ -42,10 +42,11 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
 
   let cleanup: (() => void) | null = null;
   let decided = false;
+  let suppressed = false;
   let shownAt = 0;
 
   const show = async () => {
-    if (!tip.hidden) return;
+    if (!tip.hidden || suppressed) return;
     if (TOUCH) { openTip?.(); openTip = hide; }
     tip.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
@@ -67,7 +68,7 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
     if (!decided) {
       decided = true;
       const d = await decide();
-      if (d && !d.show) { hide(); return; }
+      if (d && !d.show) { suppressed = true; hide(); return; }
       if (d?.text) text.textContent = d.text;
       tip.dataset.framing = d?.framing ?? "plain";
       tip.dataset.source = d?.source ?? "default";

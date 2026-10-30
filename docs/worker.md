@@ -1,0 +1,125 @@
+# The Worker
+
+Source: `packages/worker/src`. Entry: `index.ts`. Config: `packages/worker/wrangler.toml`.
+
+## Routes
+
+Public runtime (CORS enabled, see `ALLOWED_ORIGINS`):
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/bundle` | Client-safe subset of the published bundle: term ids, names, aliases, definitions, scores, glossary slugs. No framings. Cached 5 minutes. |
+| POST | `/decide` | Body: session state (see [client.md](client.md)) plus `path`. Returns `{ framing, show, source, text }`. Logs a `show` data point. |
+| POST | `/events` | Body: array of client events. Each becomes an Analytics Engine data point. Returns 204. |
+| GET | `/help-bundle` | FAQs and terms for the help center's in-browser search. |
+| POST | `/search` | Body: `{ q, candidates? }`. Retrieval via AI Search, then Clef picks or declines. Returns `{ best, confidence, source, results }`. Cached per normalized query for an hour. |
+| GET | `/stats?days=30` | Aggregates via the Analytics SQL binding. 501 if the binding is missing. |
+| GET | `/tooltips-help.js` | The client script, from static assets. |
+| GET | `/glossary/*`, `/help/*` | Published pages from KV. A path without a trailing slash or extension redirects to the slash form. 404 before publish. |
+| GET | `/` | Redirects to the help center (or glossary) once published; a short setup note before that. |
+
+Admin (gated, see Auth):
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/admin/`, `/admin/*` | Review UI from static assets. `/admin` redirects to `/admin/`. |
+| GET, PUT | `/api/state/<key>` | Read or replace one state blob. Keys: `pages`, `digests`, `faqs`, `terms`, `size-suggestion`, `brand`, `bundle`. |
+| GET, PUT | `/api/config` | The config object. PUT validates with the schema. |
+| GET | `/api/stats?days=` | Same as `/stats`, for the UI. |
+| GET | `/api/status` | Mode, site, counts, job records, the script snippet, help and glossary URLs. |
+| POST | `/api/site` | Body `{ url, maxPages? }`. Creates the config with defaults on first call. |
+| POST | `/api/crawl` | Starts `CrawlWorkflow`. 409 if one has run in the last 10 minutes and is still marked running. |
+| POST | `/api/generate` | Body `{ quality? }`. Starts `GenerateWorkflow`. 400 without a crawl. |
+| POST | `/api/publish` | Builds the bundle, renders pages, syncs search items. Synchronous. |
+
+## Bindings
+
+| Binding | Type | Used for |
+|---|---|---|
+| `AI` | Workers AI | Generation (Workflows) and Clef-flash at runtime |
+| `CACHE` | KV | All state, the bundle, published pages, decision cache |
+| `ASSETS` | Static assets | `assets/admin/*` and `assets/tooltips-help.js`, collected by `scripts/assets.mjs` at build |
+| `CRAWL`, `GENERATE` | Workflows | The two background jobs |
+| `EVENTS` | Analytics Engine | One data point per event |
+| `ANALYTICS_SQL` | Analytics SQL | Reading aggregates without a token. Optional. |
+| `HELP_SEARCH` | AI Search instance | Retrieval for `/search`; item upload on publish. Optional. |
+
+Variables: `PER_PAGE_CAP`, `EVENTS_DATASET`, `ALLOWED_ORIGINS` (comma-separated; unset means any origin). Secret: `ADMIN_PASSWORD`.
+
+The `assets` block sets `run_worker_first = true` and `html_handling = "none"` so the Worker gates `/admin` before the asset layer answers and so `/admin/index.html` is served as is.
+
+## KV keys
+
+| Key | Value |
+|---|---|
+| `config` | The config JSON |
+| `state:<name>` | Admin state blobs, same shapes as the CLI's `.tooltips-help/<name>.json` |
+| `bundle` | The published bundle read by `/bundle`, `/decide`, `/search` |
+| `page:<path>` | Published page content, with `contentType` in metadata |
+| `pages:index` | Array of published page paths, used to delete stale pages on republish |
+| `job:crawl`, `job:generate`, `job:publish` | Progress records `{ status, message, done, total, startedAt, updatedAt, instanceId }` |
+| `decide:<term>:<visits>:<device>:<cart>:<known>:<referrer>:<campaign>` | Cached Clef decision, 30 minutes |
+| `local-model` | Optional trained logistic model (see personalization.md). Nothing writes this yet. |
+
+Free-plan KV allows 1,000 writes a day. Publishing writes one key per page plus a handful more; swiping writes one key per action. Runtime routes write only the decision cache.
+
+## Workflows
+
+`CrawlWorkflow` (params `{ siteUrl, maxPages }`):
+
+1. `discover`: read `/sitemap.xml` if present, else start from the URL.
+2. `fetch batch N`: ten pages in parallel. Each page goes through `HTMLRewriter`: `script`, `style`, `noscript`, `nav`, `footer`, `header`, `aside`, `svg`, `iframe` and `[role=navigation]` are dropped; remaining text is joined; same-origin links are collected. Pages under 200 characters of text are skipped. Text is capped at 60,000 characters.
+3. `save after batch N`: write pages to KV and update the job record.
+4. Stops at `maxPages` pages, an empty queue, or 200 batches.
+
+`GenerateWorkflow` (params `{ quality? }`): steps `digest`, `faqs`, `terms`, then `variants k/n` ten terms per step, then `brand`. Each step reads what it needs from KV and writes its result back, so a retried step is idempotent. Model calls use the `AI` binding with `response_format: { type: "json_schema" }` and the schemas in `packages/core/src/schemas.ts`.
+
+Both wrap their body so a thrown error is written to the job record before the Workflow fails. The Setup tab polls `/api/status` every 3 seconds while a job is running.
+
+## Publish
+
+`publish.ts`:
+
+1. Reads approved terms and FAQs, builds a `Bundle` (approved framings only), writes it to `bundle` and `state:bundle`.
+2. Renders glossary and help files with `renderGlossaryFiles` and `renderHelpFiles` from core. Writes each to `page:<path>`. Creates `page:<base>/custom.css` only if it does not exist. Deletes pages listed in the previous `pages:index` that are not in the new one.
+3. If `help.enabled` and `HELP_SEARCH` is bound: lists existing items, uploads one Markdown item per approved FAQ (`faq-N.md`) and term (`term-N.md`), deletes items no longer wanted.
+
+## Decision path
+
+`decide()` in `index.ts`, in order:
+
+1. `personalization.enabled` false: `plain`, source `default`.
+2. `abTest` true: a framing chosen by a stable hash of the session fields, source `ab`.
+3. No matching profile, or level 0: `plain`, `default`.
+4. Level 1: the profile's `preferredFraming`, source `rules`.
+5. Level 2: if `local-model` exists in KV and is confident, its prediction, source `local-model`; otherwise the level-1 result.
+6. Level 3: cached Clef-flash decision if present; else one call with a `choice` question over approved framings and a `noul` question "would a tooltip help"; cached 30 minutes. On error, the level-1 result.
+
+## Search path
+
+`search.ts`:
+
+1. Cache lookup by normalized query and bundle timestamp (Cache API).
+2. If `HELP_SEARCH` is bound: hybrid search, up to 8 chunks, threshold 0.3, query rewriting off. Chunk `item.key` minus `.md` is the FAQ or term id. Without the binding, the client's lexical candidates are used.
+3. If one result, or the top score is above 0.85 with a gap over 0.25: return it without a model call, source `lexical`.
+4. Otherwise Clef-flash: `best` (choice over candidate ids) and `answered` (noul). If `answered` is under 0.35 the response has `best: null`.
+5. Log `search` or `search_miss` with the query in `blob6`.
+
+## Auth
+
+The Worker does not implement sessions. Two options:
+
+- **Cloudflare Access** (recommended): a self-hosted application for the Worker hostname with paths `/admin*` and `/api*`. Access handles login and the Worker never sees credentials.
+- **`ADMIN_PASSWORD`** secret: when set, `/admin` and `/api` require HTTP Basic auth with any username and that password. Meant as a stopgap.
+
+Public runtime routes are never gated. `ALLOWED_ORIGINS` restricts which pages may call them from a browser.
+
+## Local development
+
+```bash
+cd packages/worker
+pnpm build          # collects assets and bundles once; wrangler dev bundles itself afterwards
+npx wrangler dev --port 8787
+```
+
+`wrangler dev` runs KV, Workflows, and assets locally. The `AI` and `HELP_SEARCH` bindings are marked `remote = true` in `wrangler.toml` because they have no local emulation; calls go to your account and are billed. The crawl works fully offline from any public site. Markdown prompt imports need the `rules` entry in `wrangler.toml`; esbuild gets the same via `--loader:.md=text`.

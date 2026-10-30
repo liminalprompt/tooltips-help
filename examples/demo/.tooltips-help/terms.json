@@ -67,7 +67,7 @@
       }
     ],
     "glossaryPage": true,
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "term-2",
@@ -75,7 +75,7 @@
     "aliases": [
       "restock notices"
     ],
-    "definition": "An email we send when an out-of-stock item is available again.",
+    "definition": "The email we send when an out-of-stock item is available again.",
     "variants": [
       {
         "framing": "plain",
@@ -135,7 +135,8 @@
       }
     ],
     "glossaryPage": true,
-    "reviewed": false
+    "reviewed": true,
+    "variantsStale": true
   },
   {
     "id": "term-3",
@@ -205,7 +206,7 @@
       }
     ],
     "glossaryPage": true,
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "term-4",

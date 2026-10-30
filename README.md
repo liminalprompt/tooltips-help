@@ -1,17 +1,15 @@
 # tooltips.help
 
-Flashcards for your business. Crawl your site, swipe through the words your customers might not know, and publish them as glossary tooltips, definition pages, and a searchable help center. Everything runs in **your own Cloudflare account**.
+Crawls a website, proposes a list of terms its visitors may not know plus a set of FAQs, lets the site owner review them one card at a time, and publishes the result as tooltips on the site, static glossary pages, and a help center with search. Runs as a single Cloudflare Worker in the site owner's own account. The site itself can be hosted anywhere.
 
-Project home: [tooltips.help](https://tooltips.help) · npm package: `tooltips-help`
-
-Self-hosted, personalized glossary tooltips for any website. Crawl your site, generate FAQs and a glossary, review every word, then deploy to **your own Cloudflare account**. No hosted service, no telemetry, no vendor key other than Cloudflare's.
+Docs for developers are in [docs/](docs/). Start with [docs/architecture.md](docs/architecture.md). Crawl your site, generate FAQs and a glossary, review every word, then deploy to **your own Cloudflare account**. No hosted service, no telemetry, no vendor key other than Cloudflare's.
 
 - **Rendering:** a 5 KB client over [Floating UI](https://floating-ui.com) with the WAI-ARIA tooltip pattern.
 - **Content:** generated once at setup from a crawl of your pages, using Workers AI models with JSON-schema output. Every term, definition, and variant is reviewed in a local UI before it ships.
 - **Personalization:** a decision model ([Clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)) picks which of five pre-approved framings to show. It never writes copy. Cheaper tiers (rules, a tiny in-browser model) handle most traffic so the model is the exception.
 - **Glossary pages:** optional static, branded `/glossary/*` pages with `DefinedTerm` structured data, styled from tokens extracted from your own site.
 - **Help center:** a static `/help/` page with FAQs by topic, an A to Z glossary, and search that only returns reviewed answers. Retrieval runs on AI Search in your account; Clef-flash picks the best answer or says there isn't one. Unanswered searches show up in stats as new FAQ candidates.
-- **Review deck:** one card per word, keep or skip with arrow keys, a real sentence from your site on every card. Most owners clear a deck in under ten minutes.
+- **Review deck:** one card per word, keep or skip with arrow keys, a real sentence from the site on every card.
 
 ## How it works
 

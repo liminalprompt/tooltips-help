@@ -1,0 +1,105 @@
+# The client script
+
+Source: `packages/client/src`. Built with esbuild to one IIFE, about 25 KB minified, served by the Worker at `/tooltips-help.js`.
+
+## Install
+
+```html
+<script src="https://<worker-host>/tooltips-help.js" data-endpoint="https://<worker-host>" defer></script>
+```
+
+`data-endpoint` is the Worker origin. The script does nothing without it and logs a warning.
+
+## What it does on load
+
+1. Reads or creates the session record in `localStorage` key `st:session`: visit count (a new visit after 30 minutes idle), pages this session, first referrer hostname, first `utm_campaign`.
+2. Injects a small stylesheet.
+3. If the page has an element with `data-st-help`, enters help-center mode (below).
+4. Fetches `GET <endpoint>/bundle`.
+5. Picks terms for this page: terms whose name or alias appears in the page text, sorted by score, capped at `perPageCap`.
+6. Walks text nodes under `<main>` (or `<body>`) and wraps the first occurrence of each picked term in `<span class="st-term" role="button" tabindex="0" aria-expanded="false" aria-describedby="st-tip-<id>">`. It skips text inside `script`, `style`, `a`, `button`, `code`, `pre`, `h1` to `h3`, form controls, labels, and anything under `[data-st-skip]`.
+7. Attaches a tooltip to each wrapped term.
+
+Add `data-st-skip` to any element whose text should never be wrapped.
+
+## Tooltip behavior
+
+Positioning is Floating UI (`computePosition` with `offset`, `flip`, `shift`, `arrow`, and `autoUpdate`). The tooltip element has `role="tooltip"` and the term's id.
+
+Input modes are chosen once at load from `(hover: none), (pointer: coarse)`:
+
+- **Mouse:** opens on `mouseenter` and focus, closes on `mouseleave`, blur, or Escape. Stays open while the pointer is over the tooltip so the "Learn more" link is clickable.
+- **Touch:** tap toggles. A tap anywhere outside the term and tooltip closes it. Only one tooltip is open at a time. Enter and Space toggle from a keyboard.
+
+On first open the tooltip shows the default definition immediately, then calls `POST <endpoint>/decide` once per term per page load and swaps in the returned text. If the response has `show: false` the tooltip closes and will not reopen. The tooltip carries `data-framing` and `data-source` for debugging.
+
+Width is capped at 300px or the viewport minus 24px.
+
+## Session state sent to `/decide`
+
+```json
+{
+  "element": "term-12",
+  "visits": 3,
+  "referrer": "google.com",
+  "utmCampaign": "spring",
+  "device": "desktop",
+  "pagesThisSession": 2,
+  "scrollPct": 40,
+  "knownCustomer": false,
+  "cartState": "abandoned",
+  "path": "/pricing"
+}
+```
+
+`knownCustomer` and `cartState` come only from hooks the site provides. The script never reads cookies.
+
+## Hooks
+
+Set before the script loads:
+
+```html
+<script>
+  window.TooltipsHelp = {
+    hooks: {
+      knownCustomer: () => Boolean(window.currentUser),
+      cartState: () => (window.cart?.abandoned ? "abandoned" : window.cart?.items ? "active" : "none"),
+    },
+  };
+</script>
+```
+
+Both are optional and are called at hover time.
+
+## Events
+
+The script dispatches bubbling DOM events on the wrapped term:
+
+- `st:dismiss` with `detail: { term, dwell, framing }` when a tooltip closes. `dwell` is milliseconds open.
+- `st:click` with `detail: { term, framing }` when the "Learn more" link is clicked.
+
+The same events are batched and sent to `POST <endpoint>/events` every 15 seconds and on `pagehide` using `sendBeacon`, with the page path added. Nothing else is sent.
+
+## Help-center mode
+
+Triggered by an element with `data-st-help`. The generated help page has one; any page can add one.
+
+Required inside it: a search input, either `[data-st-q]` or `input[type=search]`. Optional: a results container `[data-st-results]` (created after the input if missing) and `data-contact="<url>"` on the root for the no-answer message.
+
+On input:
+
+1. Lexical matching against `GET <endpoint>/help-bundle` runs in the browser and renders immediately. Title matches score higher than body matches.
+2. After 350 ms idle and at least 3 characters, `POST <endpoint>/search` with the query and the lexical candidate ids. The response's `best` is shown first with a "Best match" label; `best: null` shows the no-answer message.
+3. If the Worker is unreachable the lexical results stay.
+
+Clicking a result that links to an in-page anchor opens the matching `<details>` element.
+
+## Styling
+
+The injected stylesheet is small and uses class names `st-term`, `st-tip`, `st-more`, `st-arrow`. Override them in the site's own CSS; the script's rules are not `!important`. On the generated help page the result classes are `results`, `hit`, `best`, `miss`, styled by `help.css` and overridable in `custom.css`.
+
+## Accessibility notes
+
+Terms are focusable buttons with `aria-expanded`. Tooltips use `role="tooltip"` and `aria-describedby`. Escape closes. Focus outlines are not removed.
+
+Known gap: a tooltip that contains the "Learn more" link is strictly a disclosure, not a tooltip, under the ARIA authoring practices. Switching roles when a link is present is on the list.
