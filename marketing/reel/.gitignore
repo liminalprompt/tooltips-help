@@ -1,0 +1,5 @@
+node_modules/
+frames/
+audio/
+*.mp4
+preview/

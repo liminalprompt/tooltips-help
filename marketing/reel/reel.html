@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>tooltips.help reel</title>
+<style>
+:root{--bg:#f1f1f1;--surface:#fff;--fg:#303030;--muted:#616161;--line:#e3e3e3;--line2:#ccc;--accent:#005bd3;--accent-bg:#f0f2ff;
+--keep:#047b5d;--keep-bg:#cdfed4;--keep-fg:#014b40;--skip:#c70a24;--skip-bg:#fee8eb;--skip-fg:#8e0b21;--mark:#ffeb78;--clay:#8a5a3c;--sand:#f4efe7}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#111;font-family:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif;color:var(--fg)}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+.scene{position:absolute;inset:0;display:none}
+.scene.on{display:block}
+/* caption bar */
+#cap{position:absolute;left:60px;right:60px;bottom:150px;text-align:center;font-size:52px;line-height:1.25;font-weight:600;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35);opacity:0;transition:opacity .25s}
+#cap.on{opacity:1}
+#capbg{position:absolute;left:0;right:0;bottom:0;height:420px;background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none}
+/* cursor */
+#cursor{position:absolute;width:44px;height:44px;left:0;top:0;transform:translate(-6px,-4px);display:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));z-index:50}
+#cursor.on{display:block}
+#cursor.press svg{transform:scale(.85)}
+/* shop page */
+.shop{background:var(--sand);width:100%;height:100%;padding:90px 70px 0}
+.shop .nav{display:flex;justify-content:space-between;align-items:baseline;font-size:34px;color:#4a3a2c;margin-bottom:60px}
+.shop .nav b{font-weight:600;letter-spacing:.02em}
+.shop .img{height:720px;border-radius:24px;background:#d9c8b6;background-image:radial-gradient(circle at 40% 45%,#c9b39b 0 220px,transparent 221px),radial-gradient(circle at 42% 40%,#b89a7d 0 140px,transparent 141px);margin-bottom:46px}
+.shop h1{font-size:64px;font-weight:600;color:#2d2219;margin-bottom:14px}
+.shop .price{font-size:40px;color:#4a3a2c;margin-bottom:34px}
+.shop p{font-size:36px;line-height:1.5;color:#3b2f25;max-width:940px}
+.shop .term{text-decoration:underline dotted;text-underline-offset:6px;cursor:help}
+.tip{position:absolute;background:#1a1a1a;color:#fff;font-size:30px;line-height:1.45;padding:22px 26px;border-radius:14px;max-width:560px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+.tip.on{opacity:1;transform:none}
+.tip a{display:block;margin-top:10px;color:#9fd1ff;font-size:28px}
+/* admin */
+.admin{width:100%;height:100%;background:var(--bg)}
+.bar{height:110px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:40px;padding:0 50px;font-size:30px}
+.bar b{font-weight:600}
+.bar span{color:var(--muted)}
+.bar span.on{color:var(--fg);border-bottom:4px solid var(--accent);padding:34px 0}
+.main{padding:60px 50px}
+h2{font-size:48px;font-weight:600;margin-bottom:10px}
+.sub{font-size:30px;color:var(--muted);line-height:1.45;margin-bottom:40px;max-width:900px}
+.step{border-top:1px solid var(--line);padding:38px 0}
+.step .h{display:flex;align-items:center;gap:22px;font-size:34px;font-weight:600;margin-bottom:24px}
+.num{width:52px;height:52px;border-radius:50%;border:2px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;font-size:26px;background:#f7f7f7}
+.step.done .num{background:var(--keep);border-color:var(--keep);color:#fff}
+.step .state{margin-left:auto;font-size:28px;color:var(--muted);font-weight:400}
+.input{height:84px;border:2px solid #8a8a8a;border-radius:14px;background:#fff;font-size:32px;padding:0 24px;display:flex;align-items:center;color:var(--fg);width:700px}
+.input .ph{color:#9a9a9a}
+.caret{display:inline-block;width:3px;height:40px;background:var(--fg);margin-left:3px;vertical-align:middle;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:84px;padding:0 36px;border-radius:14px;border:2px solid #ccc;background:#fff;font-size:32px;font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pressed{transform:scale(.97);filter:brightness(.92)}
+.btn.off{opacity:.45}
+.row{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.note{font-size:28px;color:var(--muted);margin-top:18px;min-height:40px}
+.prog{height:12px;background:var(--line);border-radius:6px;margin-top:26px;width:700px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);width:0}
+.snippet{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 26px;font:26px/1.5 ui-monospace,Menlo,monospace;margin-top:20px;word-break:break-all;color:#333}
+/* deck */
+.deck{padding:60px 50px}
+.progline{height:8px;background:var(--line);border-radius:4px;margin:30px 0 10px;overflow:hidden}
+.progline i{display:block;height:100%;background:var(--keep)}
+.progtext{font-size:28px;color:var(--muted);margin-bottom:40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:32px;padding:54px 54px 40px;transition:transform .18s,opacity .18s}
+.card.outR{transform:translateX(140px) rotate(4deg);opacity:0}
+.card.outL{transform:translateX(-140px) rotate(-4deg);opacity:0}
+.word{font-size:66px;font-weight:600;line-height:1.15;margin-bottom:14px}
+.conf{display:flex;gap:16px;align-items:center;font-size:28px;color:var(--muted);margin-bottom:34px}
+.tag{font-size:26px;padding:10px 18px;border-radius:999px;background:var(--accent-bg);color:var(--accent)}
+.tag.keep{background:var(--keep-bg);color:var(--keep-fg)}
+.tag.warn{background:#fff8db;color:#4f4700}
+.def{font-size:40px;line-height:1.45;margin-bottom:34px;padding:12px 16px;border:3px dashed transparent;border-radius:12px}
+.def.edit{border-color:var(--accent);background:#fafafa}
+.ex{background:#f3f3f3;border-left:8px solid #ccc;padding:26px 30px;font-size:34px;line-height:1.5}
+.ex mark{background:var(--mark);padding:0 6px;border-radius:6px}
+.ex .src{display:block;margin-top:10px;font-size:26px;color:var(--muted)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:46px 0 20px}
+.acts .b{height:110px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:600;border:3px solid}
+.acts .skip{background:var(--skip-bg);border-color:var(--skip);color:var(--skip-fg)}
+.acts .keep{background:var(--keep-bg);border-color:var(--keep);color:var(--keep-fg)}
+.acts .b.hit.keep{background:var(--keep);color:#fff}
+.acts .b.hit.skip{background:var(--skip);color:#fff}
+.side{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:40px 46px;font-size:30px;line-height:1.5}
+.side h4{font-size:24px;color:var(--muted);font-weight:600;margin:0 0 8px}
+.side p{margin-bottom:22px}
+.stop{background:#fff;border:1px solid var(--line);border-radius:32px;padding:120px 60px;text-align:center}
+.stop h3{font-size:56px;font-weight:600;margin-bottom:22px}
+.stop p{font-size:34px;color:var(--muted);line-height:1.45;margin-bottom:50px}
+/* glossary page */
+.gloss{background:var(--sand);width:100%;height:100%;padding:0 0 0}
+.gloss .hdr{display:flex;gap:30px;padding:60px 70px;border-bottom:1px solid rgba(0,0,0,.08);font-size:32px;color:#4a3a2c}
+.gloss .hdr a{color:var(--clay)}
+.gloss .body{padding:100px 70px}
+.gloss h1{font-size:84px;font-weight:600;color:#2d2219;margin-bottom:30px;font-family:Georgia,"Times New Roman",serif}
+.gloss .d{font-size:42px;line-height:1.5;color:#3b2f25;margin-bottom:60px}
+.gloss h3{font-size:34px;color:#4a3a2c;margin:0 0 14px}
+.gloss .q{font-size:36px;line-height:1.5;color:#3b2f25;margin-bottom:30px}
+/* help */
+.help .body{padding:80px 70px}
+.help h1{font-size:72px;font-weight:600;color:#2d2219;margin-bottom:40px;font-family:Georgia,serif}
+.search{height:110px;border:2px solid rgba(0,0,0,.2);border-radius:20px;background:#fff;font-size:38px;display:flex;align-items:center;padding:0 30px;color:#3b2f25}
+.results{margin-top:20px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:20px;overflow:hidden;opacity:0;transition:opacity .2s}
+.results.on{opacity:1}
+.hit{padding:30px 34px;border-top:1px solid rgba(0,0,0,.06)}
+.hit:first-child{border-top:none}
+.hit.best{background:rgba(138,90,60,.08)}
+.hit .k{font-size:24px;letter-spacing:.06em;text-transform:uppercase;color:#7a6a5c;margin-bottom:6px}
+.hit h5{font-size:36px;font-weight:600;color:#2d2219;margin-bottom:8px}
+.hit p{font-size:30px;line-height:1.45;color:#3b2f25}
+.topics{display:flex;gap:16px;margin:50px 0 30px;flex-wrap:wrap}
+.topics span{font-size:28px;padding:10px 22px;border:1px solid rgba(0,0,0,.15);border-radius:999px;color:#3b2f25}
+.faq{border-top:1px solid rgba(0,0,0,.08);padding:26px 0;font-size:34px;font-weight:500;color:#2d2219}
+/* llms */
+.txt{background:#fff;width:100%;height:100%;padding:90px 70px;font:30px/1.55 ui-monospace,Menlo,monospace;color:#222;white-space:pre-wrap}
+.urlbar{position:absolute;top:0;left:0;right:0;height:110px;background:#f3f3f3;border-bottom:1px solid #ddd;display:flex;align-items:center;padding:0 60px;font-size:30px;color:#444}
+/* end */
+.end{background:#111;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+.end .wm{font-size:120px;font-weight:600;letter-spacing:-.02em;margin-bottom:34px}
+.end .sm{font-size:34px;color:#bbb;line-height:1.6}
+</style></head>
+<body>
+<div id="stage">
+  <div class="scene" id="s-shop"></div>
+  <div class="scene" id="s-admin"></div>
+  <div class="scene" id="s-deck"></div>
+  <div class="scene" id="s-gloss"></div>
+  <div class="scene" id="s-help"></div>
+  <div class="scene" id="s-txt"></div>
+  <div class="scene" id="s-end"></div>
+  <div id="capbg"></div>
+  <div id="cap"></div>
+  <div id="cursor"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M4 2l16 10-7 1.5L16 22l-3 1-3-8.5L4 20z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+const ease = (t) => { t = clamp(t, 0, 1); return t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2; };
+const typed = (s, t0, t1, t) => s.slice(0, Math.round(s.length * clamp((t - t0) / (t1 - t0), 0, 1)));
+
+// Cursor keyframes: [time, x, y]. Position is interpolated between neighbors.
+function cursorAt(keys, t) {
+  if (t < keys[0][0]) return null;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [ta, xa, ya] = keys[i], [tb, xb, yb] = keys[i + 1];
+    if (t >= ta && t <= tb) { const k = ease((t - ta) / (tb - ta)); return [lerp(xa, xb, k), lerp(ya, yb, k)]; }
+  }
+  const l = keys[keys.length - 1]; return [l[1], l[2]];
+}
+function cursor(pos, press = false) {
+  const c = $("#cursor");
+  if (!pos) { c.classList.remove("on"); return; }
+  c.classList.add("on"); c.classList.toggle("press", press);
+  c.style.left = pos[0] + "px"; c.style.top = pos[1] + "px";
+}
+function show(id) { document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id)); }
+function caption(text) { const c = $("#cap"); c.textContent = text || ""; c.classList.toggle("on", !!text); }
+
+const SHOP = (tipOn, tipText, learn) => `
+<div class="shop">
+  <div class="nav"><b>Marrow Lane Ceramics</b><span>Shop · Studio · Help</span></div>
+  <div class="img"></div>
+  <h1>Stoneware mug, speckled oat</h1>
+  <div class="price">$38 · or $24 as <span class="term" id="seconds">seconds</span></div>
+  <p>Wheel-thrown in small batches. Orders placed before 2pm ship in the same <span class="term">fulfillment window</span>. Sold out? Sign up for a <span class="term">restock notice</span>.</p>
+  <div class="tip ${tipOn ? "on" : ""}" style="left:70px;top:1035px">${tipText}${learn ? `<a>Learn more</a>` : ""}</div>
+</div>`;
+
+const ADMIN = (body, tab) => `
+<div class="admin">
+  <div class="bar"><b>tooltips.help</b><span class="${tab === "setup" ? "on" : ""}">Setup</span><span class="${tab === "review" ? "on" : ""}">Review</span><span>Size</span><span>FAQs</span><span>Stats</span></div>
+  <div class="main">${body}</div>
+</div>`;
+
+const DECK_SHELL = (progressPct, progressText, inner) => `
+<div class="admin">
+  <div class="bar"><b>tooltips.help</b><span>Setup</span><span class="on">Review</span><span>Size</span><span>FAQs</span><span>Stats</span></div>
+  <div class="deck">
+    <h2>Review your words</h2>
+    <div class="sub">One card per word your customers might not know. Keep it, skip it, or fix the definition.</div>
+    <div class="progline"><i style="width:${progressPct}%"></i></div>
+    <div class="progtext">${progressText}</div>
+    ${inner}
+  </div>
+</div>`;
+
+const CARDS = [
+  { w: "Fulfillment window", conf: ["Strong pick", "keep"], pages: 5, d: "The time between when you place an order and when it leaves our studio.", ex: "Orders placed before 2pm ship in the same <mark>fulfillment window</mark>.", src: "Shipping", side: "Not explained anywhere on your site." },
+  { w: "Restock notice", conf: ["Strong pick", "keep"], pages: 4, d: "An email we send when a sold-out piece is available again.", ex: "Sign up for a <mark>restock notice</mark> and we'll email you the moment it's back.", src: "Product page", side: "Not explained anywhere on your site." },
+  { w: "Carbon-neutral shipping", conf: ["Weak pick", "warn"], pages: 2, d: "We offset the emissions from delivering your order at no extra cost.", ex: "Every order ships <mark>carbon-neutral</mark> through our logistics partner.", src: "About", side: "Your site already explains this on the About page." },
+  { w: "Bisque", conf: ["Strong pick", "keep"], pages: 6, d: "Clay that has been fired once but not yet glazed.", ex: "Each piece is <mark>bisque</mark> fired before we glaze it by hand.", src: "Studio", side: "Not explained anywhere on your site." },
+  { w: "Store credit", conf: ["Good pick", ""], pages: 3, d: "A balance you can spend on future orders instead of a refund. Issued for returns after 30 days.", ex: "Returns after 45 days are issued as <mark>store credit</mark>.", src: "Returns", side: "Not explained anywhere on your site." },
+];
+const CARD = (c, opts = {}) => `
+<div class="card ${opts.out || ""}">
+  <div class="word">${c.w}</div>
+  <div class="conf"><span class="tag ${c.conf[1]}">${c.conf[0]}</span><span>on ${c.pages} pages</span></div>
+  <div class="def ${opts.edit ? "edit" : ""}">${opts.defText ?? c.d}${opts.edit ? '<span class="caret"></span>' : ""}</div>
+  <div class="ex">${c.ex}<span class="src">from ${c.src}</span></div>
+  <div class="acts"><div class="b skip ${opts.hit === "skip" ? "hit" : ""}">Skip</div><div class="b keep ${opts.hit === "keep" ? "hit" : ""}">Keep</div></div>
+</div>
+<div class="side"><h4>Already explained?</h4><p>${c.side}</p><h4>Where it shows</h4><p>${c.src} · FAQ · Home</p></div>`;
+
+const GLOSS = () => `
+<div class="gloss">
+  <div class="hdr"><a>Marrow Lane Ceramics</a><span>Glossary</span></div>
+  <div class="body">
+    <h1>Seconds</h1>
+    <div class="d">Items with small cosmetic flaws sold at a reduced price. Every second is food-safe and fully functional.</div>
+    <h3>Related questions</h3>
+    <div class="q"><b>Can I return a second?</b><br>Seconds are final sale. They ship in the normal fulfillment window.</div>
+    <div class="q"><b>How long does shipping take?</b><br>Orders placed before 2pm ship the same day and arrive in two to five days.</div>
+  </div>
+</div>`;
+
+const HELP = (q, phase) => `
+<div class="gloss help">
+  <div class="hdr"><a>Marrow Lane Ceramics</a><span>Help center</span></div>
+  <div class="body">
+    <h1>Help center</h1>
+    <div class="search">${q || '<span style="color:#9a8f85">Search questions and terms</span>'}${q && phase < 3 ? '<span class="caret"></span>' : ""}</div>
+    <div class="results ${phase >= 1 ? "on" : ""}">
+      ${phase >= 2 ? `<div class="hit best"><div class="k">Best match · Term</div><h5>Seconds</h5><p>Items with small cosmetic flaws sold at a reduced price. They ship in the normal fulfillment window.</p></div>` : ""}
+      <div class="hit"><div class="k">Question</div><h5>How long does shipping take?</h5><p>Orders placed before 2pm ship the same day and arrive in two to five days.</p></div>
+      ${phase < 2 ? `<div class="hit"><div class="k">Term</div><h5>Seconds</h5><p>Items with small cosmetic flaws sold at a reduced price.</p></div>` : ""}
+      <div class="hit"><div class="k">Term</div><h5>Fulfillment window</h5><p>The time between when you place an order and when it leaves our studio.</p></div>
+    </div>
+    <div class="topics"><span>Shipping</span><span>Returns</span><span>Care</span><span>Studio</span><span>Glossary</span></div>
+    <div class="faq">How long does shipping take?</div>
+    <div class="faq">Can I return a second?</div>
+    <div class="faq">Do you ship internationally?</div>
+  </div>
+</div>`;
+
+const LLMS = `# Marrow Lane Ceramics
+
+> Definitions of terms used on marrowlane.example and answers to
+> common questions, written and reviewed by the studio.
+
+## Everything in one file
+
+- Full glossary and FAQ: /llms-full.txt
+- JSON feed: /glossary.json
+
+## Common questions
+
+- How long does shipping take?: Orders placed before 2pm
+  ship the same day and arrive in two to five days.
+- Can I return a second?: Seconds are final sale.
+- Do you ship internationally?: Yes, to 40 countries.
+
+## Glossary
+
+- Bisque: Clay fired once but not yet glazed.
+- Fulfillment window: Time between your order and it
+  leaving our studio.
+- Restock notice: An email when a sold-out piece is back.
+- Seconds: Items with small cosmetic flaws at a reduced
+  price. Food-safe and fully functional.
+- Store credit: A balance you can spend on future orders.`;
+
+// ---- the timeline: render state for time t (seconds)
+window.seek = function (t) {
+  let cur = null, press = false;
+  if (t < 4) {                       // 1. the problem
+    show("s-shop"); $("#s-shop").innerHTML = SHOP(false, "");
+    caption("People leave when they don't know a word.");
+    cur = cursorAt([[0.2, 700, 1400], [1.4, 345, 1035], [2.6, 345, 1035], [3.8, 900, 1800]], t);
+  } else if (t < 8) {                // 2. site address
+    show("s-admin");
+    const url = typed("https://marrowlane.example", 4.4, 6.6, t);
+    const saved = t >= 7.2;
+    $("#s-admin").innerHTML = ADMIN(`
+      <h2>Set up your site</h2><div class="sub">Three steps, all inside your Cloudflare account. Nothing leaves it.</div>
+      <div class="step ${saved ? "done" : ""}"><div class="h"><span class="num">1</span>Your site<span class="state">${saved ? "Saved" : ""}</span></div>
+        <div class="row"><div class="input">${url ? url : '<span class="ph">https://example.com</span>'}${t < 6.6 ? '<span class="caret"></span>' : ""}</div><div class="btn primary ${t >= 7 && t < 7.3 ? "pressed" : ""}">Save</div></div>
+        <div class="note">${saved ? "We'll read up to 300 pages." : ""}</div></div>
+      <div class="step"><div class="h"><span class="num">2</span>Read your pages and write the cards</div><div class="row"><div class="btn off">Crawl site</div><div class="btn off">Generate cards</div></div></div>
+      <div class="step"><div class="h"><span class="num">3</span>Publish</div><div class="row"><div class="btn primary off">Publish</div></div></div>`, "setup");
+    caption("Step 1: your site address");
+    cur = cursorAt([[4, 400, 560], [6.6, 400, 560], [7, 830, 560], [8, 830, 560]], t); press = t >= 7 && t < 7.3;
+  } else if (t < 14) {               // 3. crawl + generate
+    show("s-admin");
+    const crawlPct = Math.round(lerp(0, 100, (t - 8.3) / 1.8));
+    const crawlDone = t >= 10.2;
+    const genMsgs = [[10.6, "Reading your pages"], [11.4, "Summarized 48 pages. Writing questions"], [12.2, "41 questions. Finding words to define"], [13.0, "60 words. Writing five framings each"], [13.6, "Framings written for 60 of 60 words"]];
+    const gen = t >= 10.6 ? genMsgs.filter(([tt]) => t >= tt).pop()[1] : "";
+    const genPct = t >= 10.6 ? Math.round(lerp(5, 100, (t - 10.6) / 3.2)) : 0;
+    $("#s-admin").innerHTML = ADMIN(`
+      <h2>Set up your site</h2><div class="sub">Three steps, all inside your Cloudflare account. Nothing leaves it.</div>
+      <div class="step done"><div class="h"><span class="num">1</span>Your site<span class="state">Saved</span></div><div class="input">https://marrowlane.example</div></div>
+      <div class="step ${t >= 13.8 ? "done" : ""}"><div class="h"><span class="num">2</span>Read your pages and write the cards<span class="state">${t >= 13.8 ? "60 words, 41 questions" : crawlDone ? "48 pages read" : ""}</span></div>
+        <div class="row"><div class="btn ${t >= 8 && t < 8.3 ? "pressed" : ""}">Crawl site</div><div class="btn ${t >= 10.3 && t < 10.6 ? "pressed" : ""} ${!crawlDone ? "off" : ""}">Generate cards</div></div>
+        <div class="prog"><i style="width:${t < 10.6 ? crawlPct : genPct}%"></i></div>
+        <div class="note">${t < 10.6 ? (crawlDone ? "48 pages read. Now generate the cards." : `${Math.round(crawlPct * .48)} pages so far`) : gen}</div></div>
+      <div class="step"><div class="h"><span class="num">3</span>Publish</div><div class="row"><div class="btn primary off">Publish</div></div></div>`, "setup");
+    caption("Step 2: it reads your site");
+    cur = cursorAt([[8, 180, 760], [8.3, 180, 760], [10, 500, 760], [10.3, 500, 760], [11, 900, 1300]], t); press = (t >= 8 && t < 8.3) || (t >= 10.3 && t < 10.6);
+  } else if (t < 17) {               // 4. first card
+    show("s-deck"); $("#s-deck").innerHTML = DECK_SHELL(0, "0 of 60 reviewed · 0 kept", CARD(CARDS[0]));
+    caption("Step 3: review, one card at a time");
+  } else if (t < 26) {               // 5. keep keep skip keep, then edit
+    show("s-deck");
+    const beats = [[17, 0, "keep"], [18.5, 1, "keep"], [20, 2, "skip"], [21.5, 3, "keep"]];
+    let html = "", reviewed = 0, kept = 0;
+    if (t < 23) {
+      let i = beats.findIndex(([b]) => t < b + 1.5); if (i < 0) i = 3;
+      const [b0, ci, act] = beats[i];
+      reviewed = i; kept = beats.slice(0, i).filter((x) => x[2] === "keep").length;
+      const local = t - b0;
+      const hit = local > 1.0 ? act : "";
+      const out = local > 1.25 ? (act === "keep" ? "outR" : "outL") : "";
+      html = CARD(CARDS[ci], { hit, out });
+      caption("Keep · Skip · Fix");
+    } else {
+      reviewed = 4; kept = 3;
+      const c = CARDS[4];
+      // Dee notices the site says 45 days and fixes the drafted definition to match.
+      const before = "A balance you can spend on future orders instead of a refund. Issued for returns after 30 days.";
+      const after = "A balance you can spend on future orders instead of a refund. Issued for returns after 45 days.";
+      const editing = t >= 23.4 && t < 25.4;
+      const defText = t < 24.2 ? before : t < 24.6 ? before.replace("30 days.", "") : after;
+      html = CARD(c, { edit: editing, defText });
+      caption("Keep · Skip · Fix");
+      cur = cursorAt([[23, 700, 700], [23.4, 560, 870], [25.4, 560, 870], [25.9, 930, 1250]], t);
+    }
+    $("#s-deck").innerHTML = DECK_SHELL(Math.round((reviewed / 60) * 100), `${reviewed} of 60 reviewed · ${kept} kept`, html);
+  } else if (t < 30) {               // 6. stop card
+    show("s-deck");
+    $("#s-deck").innerHTML = DECK_SHELL(63, "38 of 60 reviewed · 38 kept", `
+      <div class="stop"><h3>38 words kept. 22 weaker picks left.</h3><p>The remaining cards scored lower. You can finish now and skip them, or keep reviewing.</p>
+      <div class="acts" style="max-width:860px;margin:0 auto"><div class="b ${t >= 28.6 && t < 28.9 ? "hit skip" : ""}" style="background:#fff;border-color:#ccc;color:#303030">Finish, skip the rest</div><div class="b keep">Review the rest</div></div></div>`);
+    caption("You can stop early.");
+    cur = cursorAt([[26.5, 900, 1500], [28.3, 330, 905], [29.5, 330, 905]], t); press = t >= 28.6 && t < 28.9;
+  } else if (t < 34) {               // 7. publish
+    show("s-admin");
+    const pub = t >= 32;
+    $("#s-admin").innerHTML = ADMIN(`
+      <h2>Set up your site</h2><div class="sub">Three steps, all inside your Cloudflare account. Nothing leaves it.</div>
+      <div class="step done"><div class="h"><span class="num">1</span>Your site<span class="state">Saved</span></div></div>
+      <div class="step done"><div class="h"><span class="num">2</span>Read your pages and write the cards<span class="state">60 words, 41 questions</span></div></div>
+      <div class="step ${pub ? "done" : ""}"><div class="h"><span class="num">3</span>Publish<span class="state">${pub ? "Live" : "38 words ready"}</span></div>
+        <div class="row"><div class="btn primary ${t >= 31 && t < 31.3 ? "pressed" : ""}">Publish</div></div>
+        <div class="note">${t >= 31.3 && t < 32 ? "Publishing…" : pub ? "Published 38 words, 41 questions, 52 pages" : ""}</div>
+        ${t >= 33 ? `<div class="note" style="margin-top:28px"><b>Add this to your site</b>, before &lt;/body&gt;:</div><div class="snippet">&lt;script src="https://help.marrowlane.example/tooltips-help.js" data-endpoint="https://help.marrowlane.example" defer&gt;&lt;/script&gt;</div>` : ""}
+      </div>`, "setup");
+    caption("Step 4: publish");
+    cur = cursorAt([[30, 700, 1300], [30.8, 150, 735], [31.3, 150, 735], [32.5, 700, 1400]], t); press = t >= 31 && t < 31.3;
+  } else if (t < 41) {               // 8. the same page, now with a tooltip, then the glossary page
+    if (t < 39) {
+      show("s-shop");
+      const tipOn = t >= 36;
+      $("#s-shop").innerHTML = SHOP(tipOn, "Items with small cosmetic flaws sold at a reduced price. Every second is food-safe and fully functional.", t >= 36.6);
+      caption("Same site. Now it explains itself.");
+      cur = cursorAt([[34, 700, 1400], [35.4, 345, 1035], [38.2, 345, 1035], [38.6, 150, 1215], [39, 150, 1215]], t); press = t >= 38.7;
+    } else {
+      show("s-gloss"); $("#s-gloss").innerHTML = GLOSS();
+      caption("Same site. Now it explains itself.");
+    }
+  } else if (t < 47) {               // 9. help center search
+    show("s-help");
+    const q = typed("do seconds ship fast", 41.6, 44, t);
+    const phase = t < 42.6 ? 0 : t < 45 ? 1 : 2;
+    $("#s-help").innerHTML = HELP(q, phase + (t >= 44 ? 1 : 0) - (t >= 44 ? 1 : 0));
+    // show caret until typing ends
+    caption("Search that only answers from what you approved");
+  } else if (t < 52) {               // 10. llms.txt
+    show("s-txt");
+    const scroll = Math.round(lerp(0, 420, (t - 49) / 3));
+    $("#s-txt").innerHTML = `<div class="txt" style="padding-top:${150 - scroll}px">${LLMS}</div><div class="urlbar">help.marrowlane.example/llms.txt</div>`;
+    caption("Assistants can read it too.");
+  } else {                           // 11. end card
+    show("s-end");
+    $("#s-end").innerHTML = `<div class="end"><div class="wm">tooltips.help</div><div class="sm">Your Cloudflare account. No extra service.<br>Open source.</div></div>`;
+    caption("");
+  }
+  cursor(cur, press);
+};
+window.seek(0);
+</script>
+</body></html>
