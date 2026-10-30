@@ -36,7 +36,19 @@ Then:
 3. **Review** the cards. Keep, skip, edit.
 4. **Publish.** One click updates the tooltips, the glossary pages, the help center and the search index. The Setup tab shows the one script tag to add to your site.
 
-The glossary and help center are served by the Worker itself at `/glossary/` and `/help/`. Put them on your own domain by adding a Worker route for those paths, or link to the workers.dev URLs.
+### Works with any site
+
+Your site does not need to be on Cloudflare. WordPress, Shopify, Squarespace, a static host, anything publicly reachable. The Worker crawls it over plain HTTP, the tooltips are one script tag, and the pages and search run from the Worker. The Cloudflare account is only where the Worker lives. The crawl is blocked only by a login wall or bot protection on your site; for those, use the CLI's local crawler.
+
+### Put the help center on your own subdomain
+
+By default the help center and glossary are at `https://<your-worker>.workers.dev/help/` and `/glossary/`. To serve them at `help.yoursite.com` instead:
+
+1. In Cloudflare, add the domain `yoursite.com` to your account if it is not there already (DNS only; you can keep hosting wherever it is), or use a domain already on Cloudflare.
+2. In `wrangler.toml`, uncomment the `routes` line and set the pattern to `help.yoursite.com`, then redeploy. Cloudflare creates the DNS record and certificate for you. From the dashboard: Workers > your Worker > Settings > Domains and Routes > Add custom domain.
+3. Visiting `help.yoursite.com` lands on the help center. The glossary is at `help.yoursite.com/glossary/`.
+
+If the domain is on Cloudflare, you can go further and route `/help/*` and `/glossary/*` on the main domain to the Worker, so the pages live at `yoursite.com/help/`.
 
 ### Developer path: the CLI
 

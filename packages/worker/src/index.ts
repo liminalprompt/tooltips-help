@@ -109,7 +109,14 @@ export default {
       return json(s, 200, { ...cors, "Cache-Control": "private, max-age=60" });
     }
 
-    return new Response("tooltips.help. Admin at /admin.", { headers: cors });
+    // Root: on a custom domain like help.example.com, land on the help center once it is published.
+    if (url.pathname === "/" && req.method === "GET") {
+      const b = await getBundle(env);
+      const target = b?.help?.basePath ?? (b?.glossaryBase ? b.glossaryBase : null);
+      if (target) return Response.redirect(`${url.origin}${target}/`, 302);
+      return new Response("tooltips.help is installed. Open /admin to set up your site.", { headers: cors });
+    }
+    return new Response("Not found", { status: 404, headers: cors });
   },
 };
 

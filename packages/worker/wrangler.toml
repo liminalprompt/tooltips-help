@@ -49,6 +49,10 @@ binding = "HELP_SEARCH"
 instance_name = "tooltips-help-search"
 remote = true
 
+# Optional: serve the help center and glossary on your own subdomain (any registrar; the site
+# itself can be hosted anywhere). Add a CNAME for help.example.com, then uncomment:
+# routes = [{ pattern = "help.example.com", custom_domain = true }]
+
 [vars]
 PER_PAGE_CAP = "6"
 EVENTS_DATASET = "tooltips_help_events"
