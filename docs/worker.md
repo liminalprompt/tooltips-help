@@ -15,7 +15,8 @@ Public runtime (CORS enabled, see `ALLOWED_ORIGINS`):
 | POST | `/search` | Body: `{ q, candidates? }`. Retrieval via AI Search, then Clef picks or declines. Returns `{ best, confidence, source, results }`. Cached per normalized query for an hour. |
 | GET | `/stats?days=30` | Aggregates via the Analytics SQL binding. 501 if the binding is missing. |
 | GET | `/tooltips-help.js` | The client script, from static assets. |
-| GET | `/glossary/*`, `/help/*` | Published pages from KV. A path without a trailing slash or extension redirects to the slash form. 404 before publish. |
+| GET | `/llms.txt`, `/llms-full.txt`, `/glossary.json` | Agent files from KV. See agents.md. |
+| GET | `/glossary/*`, `/help/*` | Published pages and their Markdown twins from KV. A path without a trailing slash or extension redirects to the slash form. 404 before publish. |
 | GET | `/` | Redirects to the help center (or glossary) once published; a short setup note before that. |
 
 Admin (gated, see Auth):
@@ -30,7 +31,8 @@ Admin (gated, see Auth):
 | POST | `/api/site` | Body `{ url, maxPages? }`. Creates the config with defaults on first call. |
 | POST | `/api/crawl` | Starts `CrawlWorkflow`. 409 if one has run in the last 10 minutes and is still marked running. |
 | POST | `/api/generate` | Body `{ quality? }`. Starts `GenerateWorkflow`. 400 without a crawl. |
-| POST | `/api/publish` | Builds the bundle, renders pages, syncs search items. Synchronous. |
+| POST | `/api/publish` | Builds the bundle, renders pages and agent files, syncs search items. Synchronous. |
+| POST | `/api/check-llms` | Fetches `<site origin>/llms.txt` and reports whether it matches the published file. |
 
 ## Bindings
 

@@ -2,6 +2,7 @@ import type { Env } from "./env.js";
 import { STATE_KEYS, defaultConfig, getConfig, getJob, getState, setConfig, setState, type StateKey } from "./state.js";
 import { stats } from "./stats.js";
 import { publish } from "./publish.js";
+import { robotsSnippet } from "@tooltips-help/core";
 
 /**
  * JSON API behind /api/*, used by the review UI. Same shape as the CLI's local server
@@ -39,6 +40,12 @@ export async function adminApi(req: Request, env: Env, url: URL): Promise<Respon
       snippet: `<script src="${origin}/tooltips-help.js" data-endpoint="${origin}" defer></script>`,
       helpUrl: cfg?.help.enabled ? `${origin}${cfg.help.basePath}/` : null,
       glossaryUrl: cfg?.glossaryPages.enabled ? `${origin}${cfg.glossaryPages.basePath}/` : null,
+      agents: cfg?.agents.enabled ? {
+        llms: `${origin}/llms.txt`, llmsFull: `${origin}/llms-full.txt`, feed: `${origin}/glossary.json`,
+        robots: robotsSnippet(origin, cfg.agents.signals),
+        signals: cfg.agents.signals,
+        siteRoot: cfg.site.url ? new URL(cfg.site.url).origin : null,
+      } : null,
     });
   }
   if (path === "site" && req.method === "POST") {
@@ -66,6 +73,21 @@ export async function adminApi(req: Request, env: Env, url: URL): Promise<Respon
     const inst = await env.GENERATE.create({ params: { quality: !!quality } });
     await env.CACHE.put("job:generate", JSON.stringify({ name: "generate", status: "running", message: "Starting", startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), instanceId: inst.id }));
     return json({ ok: true, id: inst.id });
+  }
+  // Does the owner's own domain serve llms.txt yet (redirect or copy)? Compared by the first line.
+  if (path === "check-llms" && req.method === "POST") {
+    const cfg = await getConfig(env);
+    if (!cfg) return json({ ok: false, reason: "no site" });
+    const root = new URL(cfg.site.url).origin;
+    const ours = await env.CACHE.get("page:/llms.txt");
+    if (!ours) return json({ ok: false, reason: "Publish first." });
+    try {
+      const r = await fetch(`${root}/llms.txt`, { redirect: "follow", headers: { "User-Agent": "tooltips.help check" } });
+      if (!r.ok) return json({ ok: false, reason: `${root}/llms.txt returned ${r.status}.` });
+      const body = (await r.text()).slice(0, 2000);
+      const same = body.split("\n")[0].trim() === ours.split("\n")[0].trim();
+      return json({ ok: same, reason: same ? `${root}/llms.txt is live and matches.` : `${root}/llms.txt exists but is a different file.` });
+    } catch (e) { return json({ ok: false, reason: `Could not reach ${root}/llms.txt: ${(e as Error).message}` }); }
   }
   if (path === "publish" && req.method === "POST") {
     try { return json(await publish(env, origin)); }

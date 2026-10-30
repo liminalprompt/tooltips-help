@@ -1,4 +1,4 @@
-import { renderGlossaryFiles, renderHelpFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
+import { renderGlossaryFiles, renderHelpFiles, renderAgentFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
 import type { Env } from "./env.js";
 import { getConfig, getState, setJob, setState } from "./state.js";
 
@@ -28,6 +28,8 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
     personalization: cfg.personalization,
     profiles: cfg.profiles,
     help: cfg.help.enabled ? { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl } : undefined,
+    agents: cfg.agents.enabled ? { summary: cfg.agents.summary, signals: cfg.agents.signals } : undefined,
+    siteUrl: cfg.site.url,
   };
   await env.CACHE.put("bundle", JSON.stringify(bundle));
   await setState(env, "bundle", bundle);
@@ -38,6 +40,7 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
   const files: OutFile[] = [];
   if (cfg.glossaryPages.enabled) files.push(...renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath));
   if (cfg.help.enabled) files.push(...renderHelpFiles(bundle, brand, { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, scriptSrc: `${origin}/tooltips-help.js`, endpoint: origin }));
+  if (cfg.agents.enabled) files.push(...renderAgentFiles(bundle, { origin, siteUrl: cfg.site.url, helpBase: cfg.help.enabled ? cfg.help.basePath : undefined, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, summary: cfg.agents.summary }));
   const oldIndex = (await env.CACHE.get<string[]>("pages:index", "json")) ?? [];
   for (const f of files) await env.CACHE.put(`page:${f.path}`, f.content, { metadata: { contentType: f.contentType } });
   for (const base of [cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : null, cfg.help.enabled ? cfg.help.basePath : null]) {

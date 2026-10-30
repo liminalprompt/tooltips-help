@@ -80,6 +80,21 @@ export const ConfigSchema = z.object({
     contactUrl: z.string().optional(),
   }).default({}),
   /**
+   * Machine-readable publishing for AI assistants and crawlers: llms.txt, llms-full.txt,
+   * Markdown twins of every page, a JSON feed, and generated robots.txt content signals.
+   * Content signals follow the robots.txt "Content-Signal" convention; "unset" omits the key.
+   */
+  agents: z.object({
+    enabled: z.boolean().default(true),
+    /** One paragraph about the business, used at the top of llms.txt. Generated from the digest when empty. */
+    summary: z.string().optional(),
+    signals: z.object({
+      search: z.enum(["yes", "no", "unset"]).default("yes"),
+      aiInput: z.enum(["yes", "no", "unset"]).default("yes"),
+      aiTrain: z.enum(["yes", "no", "unset"]).default("unset"),
+    }).default({}),
+  }).default({}),
+  /**
    * Personalization is an add-on over the reviewed deck. Off by default: every visitor
    * gets the plain definition and no model is called. abTest serves a random approved
    * framing per session so framings can be compared before any model is involved.

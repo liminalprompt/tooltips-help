@@ -9,6 +9,7 @@ Plain descriptions of what the code does. If a doc and the code disagree, the co
 | [worker.md](worker.md) | Routes, bindings, KV keys, Workflows, auth |
 | [client.md](client.md) | The script tag, DOM behavior, hooks, events, help-center mode |
 | [cli.md](cli.md) | Commands, files on disk, when to use it instead of the hosted admin |
+| [agents.md](agents.md) | llms.txt, llms-full.txt, JSON feed, Markdown twins, robots.txt content signals |
 | [personalization.md](personalization.md) | Framings, profiles, levels, A/B mode, what Clef does and does not do |
 | [analytics.md](analytics.md) | The Analytics Engine data point schema and the queries |
 | [development.md](development.md) | Repo layout, building, running locally, testing, releasing |

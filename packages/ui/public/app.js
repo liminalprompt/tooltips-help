@@ -94,6 +94,34 @@ async function renderSetup() {
     if (r.error) set(pub, "", "", r.error);
   };
   $("#snippet-box").hidden = !st.counts.published;
+
+  // Step 4: machine-readable publishing
+  const ag = st.agents;
+  const agStep = $("#step-agents");
+  agStep.hidden = !ag;
+  if (ag) {
+    set(agStep, st.counts.published ? "done" : "", st.counts.published ? "Published" : "After publish", "");
+    $("#agent-links").innerHTML = st.counts.published
+      ? `<a href="${ag.llms}" target="_blank">llms.txt</a> · <a href="${ag.llmsFull}" target="_blank">llms-full.txt</a> · <a href="${ag.feed}" target="_blank">glossary.json</a> · Markdown versions of every help and glossary page`
+      : "Files appear here after your first publish.";
+    const host = ag.llms.replace(/^https?:\/\//, "").replace(/\/llms\.txt$/, "");
+    $("#htaccess").textContent = `RewriteEngine On\nRewriteRule ^llms(-full)?\\.txt$ https://${host}/llms$1.txt [R=302,L]`;
+    $("#robots").textContent = ag.robots;
+    document.querySelectorAll("[data-signal]").forEach((sel) => {
+      sel.value = ag.signals[sel.dataset.signal] || "unset";
+      sel.onchange = async () => {
+        state.config.agents = { ...(state.config.agents || {}), enabled: true, signals: { ...ag.signals, [sel.dataset.signal]: sel.value } };
+        await api.put("config", state.config);
+        await refreshStatus(); renderSetup(); status("Saved. Publish to update the files.");
+      };
+    });
+    $("#btn-check-llms").onclick = async () => {
+      $("#llms-check").textContent = "Checking…";
+      const r = await fetch("/api/check-llms", { method: "POST" }).then((r) => r.json());
+      $("#llms-check").textContent = r.reason;
+      if (r.ok) set(agStep, "done", "Live on your domain", "");
+    };
+  }
   $("#snippet").textContent = st.snippet;
   $("#links").innerHTML = [st.helpUrl && `<a href="${st.helpUrl}" target="_blank">Help center</a>`, st.glossaryUrl && `<a href="${st.glossaryUrl}" target="_blank">Glossary</a>`].filter(Boolean).join(" · ");
   if (busy) startPolling(); else clearInterval(pollTimer);

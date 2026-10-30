@@ -91,6 +91,8 @@ export interface Bundle {
   mentions: "first" | "all";
   glossaryBase?: string;
   help?: { basePath: string; contactUrl?: string; title: string };
+  agents?: { summary?: string; signals: { search: string; aiInput: string; aiTrain: string } };
+  siteUrl?: string;
   personalization: { enabled: boolean; abTest: boolean };
   /** Profiles are duplicated into the bundle so the Worker needs no config file. */
   profiles: unknown[];

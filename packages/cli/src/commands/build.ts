@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import pc from "picocolors";
-import { renderGlossaryFiles, renderHelpFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
+import { renderGlossaryFiles, renderHelpFiles, renderAgentFiles, robotsSnippet, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
 import { loadConfig, readState, writeState } from "../state.js";
 
 /** Emit the reviewed bundle, the client script, the Worker, and the static pages into dist/. */
@@ -24,6 +24,8 @@ export async function build() {
     personalization: cfg.personalization,
     profiles: cfg.profiles,
     help: cfg.help.enabled ? { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl } : undefined,
+    agents: cfg.agents.enabled ? { summary: cfg.agents.summary, signals: cfg.agents.signals } : undefined,
+    siteUrl: cfg.site.url,
   };
   mkdirSync("dist", { recursive: true });
   writeFileSync("dist/bundle.json", JSON.stringify(bundle));
@@ -57,6 +59,16 @@ export async function build() {
     const files = renderHelpFiles(bundle, brand, { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined });
     writeFiles(files, cfg.help.basePath, cfg.help.outDir, "Help center styles.");
     console.log(pc.green(`help center -> ${cfg.help.outDir}/index.html`));
+  }
+
+  if (cfg.agents.enabled) {
+    // Origin is unknown until deploy; files use a placeholder the deploy step can rewrite, or the owner hosts them at the root.
+    const origin = `https://${cfg.cloudflare.workerName}.workers.dev`;
+    const files = renderAgentFiles(bundle, { origin, siteUrl: cfg.site.url, helpBase: cfg.help.enabled ? cfg.help.basePath : undefined, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, summary: cfg.agents.summary });
+    mkdirSync("dist/agents", { recursive: true });
+    for (const f of files) { const abs = join("dist/agents", f.path); mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, f.content); }
+    writeFileSync("dist/agents/robots-snippet.txt", robotsSnippet(origin, cfg.agents.signals));
+    console.log(pc.green(`${files.length} agent files -> dist/agents (llms.txt, llms-full.txt, glossary.json, Markdown twins)`));
   }
 
   console.log(pc.green(`dist/bundle.json (${terms.length} terms, ${faqs.length} FAQs)`));

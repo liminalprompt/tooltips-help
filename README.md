@@ -9,6 +9,7 @@ Docs for developers are in [docs/](docs/). Start with [docs/architecture.md](doc
 - **Personalization:** a decision model ([Clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)) picks which of five pre-approved framings to show. It never writes copy. Cheaper tiers (rules, a tiny in-browser model) handle most traffic so the model is the exception.
 - **Glossary pages:** optional static, branded `/glossary/*` pages with `DefinedTerm` structured data, styled from tokens extracted from your own site.
 - **Help center:** a static `/help/` page with FAQs by topic, an A to Z glossary, and search that only returns reviewed answers. Retrieval runs on AI Search in your account; Clef-flash picks the best answer or says there isn't one. Unanswered searches show up in stats as new FAQ candidates.
+- **Readable by assistants:** every publish also writes `llms.txt`, `llms-full.txt`, a JSON feed, and Markdown twins of every page, so the assistants customers already use can quote the business's own reviewed answers. See [docs/agents.md](docs/agents.md).
 - **Review deck:** one card per word, keep or skip with arrow keys, a real sentence from the site on every card.
 
 ## How it works

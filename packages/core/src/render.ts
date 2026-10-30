@@ -16,11 +16,12 @@ export function esc(s: string): string {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-function shell(brand: SiteBrand, opts: { title: string; cssHref: string; customHref: string; navHref: string; navLabel: string; body: string; jsonLd?: object; footer: string; script?: string }): string {
+function shell(brand: SiteBrand, opts: { title: string; cssHref: string; customHref: string; navHref: string; navLabel: string; body: string; jsonLd?: object; footer: string; script?: string; mdHref?: string }): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(opts.title)} | ${esc(brand.siteName)}</title>
 ${brand.faviconUrl ? `<link rel="icon" href="${esc(brand.faviconUrl)}">` : ""}
+${opts.mdHref ? `<link rel="alternate" type="text/markdown" href="${opts.mdHref}" title="Markdown version">` : ""}
 <link rel="stylesheet" href="${opts.cssHref}">
 <link rel="stylesheet" href="${opts.customHref}">
 ${opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd)}</script>` : ""}
@@ -62,13 +63,13 @@ ${t.aliases.length ? `<p><small>Also: ${t.aliases.map(esc).join(", ")}</small></
 ${faqs.length ? `<section class="faq"><h2>Related questions</h2>${faqs.map((f) => `<h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p>`).join("")}</section>` : ""}`;
     files.push({
       path: termHref(t), contentType: "text/html",
-      content: shell(brand, { title: t.term, cssHref: `${basePath}/glossary.css`, customHref: `${basePath}/custom.css`, navHref: `${basePath}/`, navLabel: "Glossary", body, footer: `${esc(brand.siteName)} glossary`,
+      content: shell(brand, { title: t.term, cssHref: `${basePath}/glossary.css`, customHref: `${basePath}/custom.css`, navHref: `${basePath}/`, navLabel: "Glossary", body, footer: `${esc(brand.siteName)} glossary`, mdHref: `${basePath}/${slugify(t.term)}.md`,
         jsonLd: { "@context": "https://schema.org", "@type": "DefinedTerm", name: t.term, description: t.definition, inDefinedTermSet: `${basePath}/` } }),
     });
   }
   const index = `<h1>Glossary</h1><p>${terms.length} terms used across ${esc(brand.siteName)}.</p>
 <ul class="index">${[...terms].sort((a, b) => a.term.localeCompare(b.term)).map((t) => `<li><a href="${termHref(t)}">${esc(t.term)}</a></li>`).join("")}</ul>`;
-  files.push({ path: `${basePath}/index.html`, contentType: "text/html", content: shell(brand, { title: "Glossary", cssHref: `${basePath}/glossary.css`, customHref: `${basePath}/custom.css`, navHref: `${basePath}/`, navLabel: "Glossary", body: index, footer: `${esc(brand.siteName)} glossary` }) });
+  files.push({ path: `${basePath}/index.html`, contentType: "text/html", content: shell(brand, { title: "Glossary", cssHref: `${basePath}/glossary.css`, customHref: `${basePath}/custom.css`, navHref: `${basePath}/`, navLabel: "Glossary", body: index, footer: `${esc(brand.siteName)} glossary`, mdHref: `${basePath}/index.md` }) });
   return files;
 }
 
@@ -113,9 +114,95 @@ ${[...topics.entries()].map(([topic, fs]) => `<section id="topic-${slugify(topic
 <ul class="az">${terms.map((t) => `<li id="${t.id}"><a href="${termHref(t)}">${esc(t.term)}</a></li>`).join("")}</ul>`;
   const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.slice(0, 50).map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) };
   const script = opts.scriptSrc ? `<script src="${esc(opts.scriptSrc)}"${opts.endpoint ? ` data-endpoint="${esc(opts.endpoint)}"` : ""} defer></script>` : `<!-- add: <script src="/tooltips-help.js" data-endpoint="https://<worker>" defer></script> -->`;
-  const html = shell(brand, { title: opts.title, cssHref: `${opts.basePath}/help.css`, customHref: `${opts.basePath}/custom.css`, navHref: `${opts.basePath}/`, navLabel: opts.title, body: `<div data-st-help${opts.contactUrl ? ` data-contact="${esc(opts.contactUrl)}"` : ""}>${body}</div>`, jsonLd, footer: `${esc(brand.siteName)} · ${faqs.length} answers, ${terms.length} terms`, script });
+  const html = shell(brand, { title: opts.title, cssHref: `${opts.basePath}/help.css`, customHref: `${opts.basePath}/custom.css`, navHref: `${opts.basePath}/`, navLabel: opts.title, mdHref: `${opts.basePath}/index.md`, body: `<div data-st-help${opts.contactUrl ? ` data-contact="${esc(opts.contactUrl)}"` : ""}>${body}</div>`, jsonLd, footer: `${esc(brand.siteName)} · ${faqs.length} answers, ${terms.length} terms`, script });
   return [
     { path: `${opts.basePath}/help.css`, content: css, contentType: "text/css" },
     { path: `${opts.basePath}/index.html`, content: html, contentType: "text/html" },
   ];
+}
+
+/**
+ * Files for AI assistants and crawlers. All plain text, all derived from the reviewed deck.
+ *   /llms.txt           short index with one-line descriptions (llmstxt.org convention)
+ *   /llms-full.txt      the whole deck inline
+ *   /glossary.json      machine feed of terms and FAQs
+ *   <help>/index.md     Markdown twin of the help center
+ *   <glossary>/index.md, <glossary>/<slug>.md   Markdown twins of glossary pages
+ */
+export function renderAgentFiles(bundle: Bundle, opts: { origin: string; siteUrl?: string; helpBase?: string; glossaryBase?: string; summary?: string }): OutFile[] {
+  const terms = bundle.terms.filter((t) => t.approved).sort((a, b) => a.term.localeCompare(b.term));
+  const faqs = bundle.faqs.filter((f) => f.approved);
+  const O = opts.origin.replace(/\/$/, "");
+  const gl = opts.glossaryBase, hp = opts.helpBase;
+  const files: OutFile[] = [];
+  const md = (s: string) => s.replace(/\r/g, "");
+  const summary = opts.summary?.trim() || `Definitions of terms used on ${bundle.siteName} and answers to common questions, written and reviewed by the business.`;
+
+  const index: string[] = [`# ${bundle.siteName}`, "", `> ${summary}`, ""];
+  if (opts.siteUrl) index.push(`Site: ${opts.siteUrl}`, "");
+  index.push("## Everything in one file", "", `- [Full glossary and FAQ](${O}/llms-full.txt): every definition and answer in plain text`, `- [JSON feed](${O}/glossary.json): the same content as structured data`, "");
+  if (hp && faqs.length) {
+    index.push("## Common questions", "", `- [Help center](${O}${hp}/index.md): ${faqs.length} questions with answers`);
+    for (const f of faqs.slice(0, 25)) index.push(`- [${f.question}](${O}${hp}/index.md#${f.id}): ${trunc(f.answer, 140)}`);
+    index.push("");
+  }
+  if (gl && terms.length) {
+    index.push("## Glossary", "", `- [All terms](${O}${gl}/index.md): ${terms.length} terms`);
+    for (const t of terms.filter((t) => t.glossaryPage).slice(0, 60)) index.push(`- [${t.term}](${O}${gl}/${slugify(t.term)}.md): ${trunc(t.definition, 140)}`);
+    index.push("");
+  }
+  files.push({ path: "/llms.txt", contentType: "text/plain", content: md(index.join("\n")) });
+
+  const full: string[] = [`# ${bundle.siteName}`, "", summary, "", `Published ${bundle.generatedAt.slice(0, 10)}. Source: ${O}/llms.txt`, ""];
+  if (faqs.length) {
+    full.push("## Questions and answers", "");
+    const topics = new Map<string, Faq[]>();
+    for (const f of faqs) topics.set(f.topic || "General", [...(topics.get(f.topic || "General") ?? []), f]);
+    for (const [topic, fs] of topics) { full.push(`### ${topic}`, ""); for (const f of fs) full.push(`**${f.question}**`, "", f.answer, ""); }
+  }
+  if (terms.length) {
+    full.push("## Glossary", "");
+    for (const t of terms) full.push(`### ${t.term}`, "", t.definition, ...(t.aliases.length ? ["", `Also called: ${t.aliases.join(", ")}`] : []), "");
+  }
+  files.push({ path: "/llms-full.txt", contentType: "text/plain", content: md(full.join("\n")) });
+
+  files.push({ path: "/glossary.json", contentType: "application/json", content: JSON.stringify({
+    site: bundle.siteName, url: opts.siteUrl, generatedAt: bundle.generatedAt, source: `${O}/llms.txt`,
+    terms: terms.map((t) => ({ id: t.id, term: t.term, aliases: t.aliases, definition: t.definition, page: t.glossaryPage && gl ? `${O}${gl}/${slugify(t.term)}.html` : undefined })),
+    faqs: faqs.map((f) => ({ id: f.id, question: f.question, answer: f.answer, topic: f.topic, sources: f.sourceUrls })),
+  }, null, 2) });
+
+  if (hp) {
+    const h: string[] = [`# ${bundle.help?.title ?? "Help center"} · ${bundle.siteName}`, "", summary, ""];
+    const topics = new Map<string, Faq[]>();
+    for (const f of faqs) topics.set(f.topic || "General", [...(topics.get(f.topic || "General") ?? []), f]);
+    for (const [topic, fs] of topics) { h.push(`## ${topic}`, ""); for (const f of fs) h.push(`### ${f.question} {#${f.id}}`, "", f.answer, ""); }
+    if (gl && terms.length) { h.push("## Glossary", ""); for (const t of terms) h.push(`- [${t.term}](${O}${gl}/${slugify(t.term)}.md)`); h.push(""); }
+    files.push({ path: `${hp}/index.md`, contentType: "text/markdown", content: md(h.join("\n")) });
+  }
+  if (gl) {
+    files.push({ path: `${gl}/index.md`, contentType: "text/markdown", content: md([`# Glossary · ${bundle.siteName}`, "", ...terms.map((t) => `- [${t.term}](${O}${gl}/${slugify(t.term)}.md): ${trunc(t.definition, 160)}`), ""].join("\n")) });
+    for (const t of terms.filter((t) => t.glossaryPage)) {
+      const rel = bundle.faqs.filter((f) => f.approved && t.relatedFaqIds.includes(f.id));
+      files.push({ path: `${gl}/${slugify(t.term)}.md`, contentType: "text/markdown", content: md([`# ${t.term}`, "", t.definition, ...(t.aliases.length ? ["", `Also called: ${t.aliases.join(", ")}`] : []), ...(rel.length ? ["", "## Related questions", "", ...rel.flatMap((f) => [`**${f.question}**`, "", f.answer, ""])] : []), "", `Part of the ${bundle.siteName} glossary: ${O}${gl}/index.md`, ""].join("\n")) });
+    }
+  }
+  return files;
+}
+
+/** robots.txt lines the owner can paste. Content signals follow the "Content-Signal" convention; unset keys are omitted. */
+export function robotsSnippet(origin: string, signals: { search: string; aiInput: string; aiTrain: string }): string {
+  const parts: string[] = [];
+  if (signals.search !== "unset") parts.push(`search=${signals.search}`);
+  if (signals.aiInput !== "unset") parts.push(`ai-input=${signals.aiInput}`);
+  if (signals.aiTrain !== "unset") parts.push(`ai-train=${signals.aiTrain}`);
+  const lines = ["# Added for tooltips.help: where assistants can read this site's glossary and answers", `# llms.txt: ${origin.replace(/\/$/, "")}/llms.txt`];
+  if (parts.length) lines.push(`Content-Signal: ${parts.join(", ")}`);
+  lines.push("User-agent: *", "Allow: /");
+  return lines.join("\n") + "\n";
+}
+
+function trunc(s: string, n: number): string {
+  const t = s.replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
 }

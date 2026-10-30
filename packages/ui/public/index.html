@@ -52,6 +52,27 @@
           <p class="muted" id="links"></p>
         </div>
       </li>
+      <li class="step" id="step-agents" hidden>
+        <div class="step-head"><span class="num">4</span><strong>Let AI assistants read it</strong><span class="step-state" data-state></span></div>
+        <p class="muted">Your reviewed glossary and answers are also published as plain text that assistants and search engines read directly. Nothing extra runs; these are static files.</p>
+        <p id="agent-links" class="muted"></p>
+        <p style="margin:12px 0 4px"><strong>Put <code>llms.txt</code> at the root of your own domain.</strong> Assistants look there first. Any one of these works:</p>
+        <ul class="muted" style="margin:0 0 8px 18px;padding:0">
+          <li>Domain on Cloudflare: add a redirect rule from <code>/llms.txt</code> to the URL above.</li>
+          <li>WordPress: an "llms.txt" plugin pointed at the URL above, or two lines in <code>.htaccess</code> (shown below).</li>
+          <li>Anything else: copy the file to your site's root after each publish.</li>
+        </ul>
+        <pre class="snippet"><code id="htaccess"></code></pre>
+        <div class="row" style="margin-top:8px"><button id="btn-check-llms">Check my domain</button><span id="llms-check" class="muted"></span></div>
+        <p style="margin:16px 0 4px"><strong>Tell crawlers what they may do</strong> (optional, your choice):</p>
+        <div class="row">
+          <label class="muted">Search <select data-signal="search"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
+          <label class="muted">AI answers <select data-signal="aiInput"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
+          <label class="muted">AI training <select data-signal="aiTrain"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
+        </div>
+        <p class="muted" style="margin:8px 0 4px">Add to your site's <code>robots.txt</code>:</p>
+        <pre class="snippet"><code id="robots"></code></pre>
+      </li>
     </ol>
   </section>
 

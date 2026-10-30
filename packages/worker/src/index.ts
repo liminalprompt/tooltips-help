@@ -44,11 +44,12 @@ export default {
       const r = await env.ASSETS.fetch(req);
       return new Response(r.body, { status: r.status, headers: { ...Object.fromEntries(r.headers), ...cors, "Cache-Control": "public, max-age=3600" } });
     }
-    // Published pages (glossary, help center, custom.css) live in KV.
-    if (req.method === "GET" && (url.pathname.startsWith("/glossary") || url.pathname.startsWith("/help"))) {
+    // Published pages (glossary, help center, custom.css) and agent files live in KV.
+    const ROOT_FILES = new Set(["/llms.txt", "/llms-full.txt", "/glossary.json"]);
+    if (req.method === "GET" && (url.pathname.startsWith("/glossary") || url.pathname.startsWith("/help") || ROOT_FILES.has(url.pathname))) {
       const path = url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname;
       const hit = await env.CACHE.getWithMetadata<{ contentType?: string }>(`page:${path}`);
-      if (hit.value != null) return new Response(hit.value, { headers: { "Content-Type": `${hit.metadata?.contentType ?? "text/html"}; charset=utf-8`, "Cache-Control": "public, max-age=300" } });
+      if (hit.value != null) return new Response(hit.value, { headers: { "Content-Type": `${hit.metadata?.contentType ?? "text/html"}; charset=utf-8`, "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
       if (!url.pathname.endsWith("/") && !/\.[a-z]+$/.test(url.pathname)) return Response.redirect(`${url.origin}${url.pathname}/`, 301);
       return new Response("Not published yet.", { status: 404 });
     }
