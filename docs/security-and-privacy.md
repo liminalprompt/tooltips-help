@@ -14,7 +14,9 @@ Search queries are the most sensitive thing stored. They are normalized (lowerca
 
 ## The admin surface
 
-`/admin` and `/api` are the only routes that read and write state. They have no built-in login. Protect them with Cloudflare Access, or set `ADMIN_PASSWORD` for HTTP Basic auth as a stopgap. Without either, anyone who finds the URL can edit and publish. The README says this at install time and the Worker root says it before setup.
+`/admin` and `/api` are the only routes that read and write state. A fresh deploy serves a claim page until someone sets a password, so there is no unauthenticated window. The password is stored as a PBKDF2 hash in KV; sessions are HMAC-signed cookies, 30 days, HttpOnly and Secure. Cloudflare Access in front of the Worker is honored instead and is the better choice for teams. Details in worker.md under Auth.
+
+The claim model has one real weakness: whoever opens the admin first owns it. The deploy button gives the owner the URL at the moment the Worker exists, so in practice that is them, but a shared or leaked URL before the first visit would let someone else claim it. Resetting means deleting the `admin:password` and `admin:secret` keys in KV from the Cloudflare dashboard.
 
 `/api/config` accepts a full config object and validates it with the schema. It does not accept secrets; there are none in the config.
 

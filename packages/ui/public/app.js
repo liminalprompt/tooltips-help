@@ -20,6 +20,10 @@ async function load() {
     $("#nav-setup").hidden = false;
     renderSetup();
     if (!state.terms.length) showPage("#setup");
+    if (state.status.auth === "cookie") {
+      const lo = $("#btn-logout"); lo.hidden = false;
+      lo.onclick = async () => { await fetch("/api/auth/logout", { method: "POST" }); location.replace("/admin/"); };
+    }
   }
   renderSize(); renderTerms(); renderFaqs(); renderProfiles(); renderPrompts(); renderPersonalize(); renderMentionsDefault();
   if (window.renderDeck) window.renderDeck();

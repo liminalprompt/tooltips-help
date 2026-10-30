@@ -6,7 +6,8 @@ import { clefDecide } from "./clef.js";
 import { recordDecision, recordEvent } from "./events.js";
 import { stats } from "./stats.js";
 import { helpSearch } from "./search.js";
-import { adminApi, adminGate } from "./admin.js";
+import { adminApi } from "./admin.js";
+import { authState, gatePage, handleAuth } from "./auth.js";
 export { CrawlWorkflow, GenerateWorkflow } from "./workflows.js";
 
 /**
@@ -31,11 +32,17 @@ export default {
     const cors = corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 
-    // Admin: UI assets and JSON API. Access should sit in front; ADMIN_PASSWORD is the fallback gate.
+    // Admin: UI assets and JSON API. Protected by Cloudflare Access when present, else by the
+    // password the first visitor sets. See auth.ts.
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/api/")) {
-      const gate = adminGate(req, env);
-      if (gate) return gate;
-      if (url.pathname.startsWith("/api/")) return adminApi(req, env, url);
+      const authRes = await handleAuth(req, env, url);
+      if (authRes) return authRes;
+      const auth = await authState(req, env);
+      if (!auth.ok) {
+        if (url.pathname.startsWith("/api/")) return json({ error: auth.claimed ? "Sign in at /admin" : "Set a password at /admin first" }, 401, { "Cache-Control": "no-store" });
+        return gatePage(auth.claimed);
+      }
+      if (url.pathname.startsWith("/api/")) return adminApi(req, env, url, auth.via);
       const assetPath = url.pathname === "/admin" || url.pathname === "/admin/" ? "/admin/index.html" : url.pathname;
       if (url.pathname === "/admin") return Response.redirect(`${url.origin}/admin/`, 301);
       return env.ASSETS.fetch(new Request(new URL(assetPath, url.origin), req));

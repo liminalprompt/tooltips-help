@@ -30,10 +30,10 @@ The button creates the Worker and provisions everything it binds to: KV, two Wor
 
 Then:
 
-1. **Protect the admin.** It lives at `https://<your-worker>.workers.dev/admin`. In the Cloudflare dashboard go to Zero Trust > Access > Applications, add a self-hosted application for that hostname with path `/admin*` (and `/api*`), and allow your email. Access is free for up to 50 users. If you'd rather not set that up yet, run `wrangler secret put ADMIN_PASSWORD` to gate the admin with a password.
-2. **Open the admin**, type your site address, click Crawl, then Generate. Both run as Workflows inside your account; the Setup tab shows progress. A 300-page site takes a few minutes.
+1. **Open the admin** at `https://<your-worker>.workers.dev/admin`. The first visit asks you to set a password; after that it is required. (If you put Cloudflare Access in front of `/admin*` and `/api*`, it is honored automatically and no password is asked.)
+2. **Type your site address**, click Crawl, then Generate. Both run as Workflows inside your account; the Setup tab shows progress. A 300-page site takes a few minutes.
 3. **Review** the cards. Keep, skip, edit.
-4. **Publish.** One click updates the tooltips, the glossary pages, the help center and the search index. The Setup tab shows the one script tag to add to your site.
+4. **Publish.** One click updates the tooltips, the glossary pages, the help center, the search index, and the files assistants read. The Setup tab then shows the one script tag to add to your site, a "Check my site" button that confirms it is there, and a WordPress plugin download that adds the tag for you.
 
 ### Works with any site
 

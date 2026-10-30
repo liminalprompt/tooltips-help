@@ -3,13 +3,15 @@ import { STATE_KEYS, defaultConfig, getConfig, getJob, getState, setConfig, setS
 import { stats } from "./stats.js";
 import { publish } from "./publish.js";
 import { robotsSnippet } from "@tooltips-help/core";
+import { zipFiles } from "./zip.js";
+import { wordpressPlugin } from "./wp-plugin.js";
 
 /**
  * JSON API behind /api/*, used by the review UI. Same shape as the CLI's local server
  * plus setup routes: site, crawl, generate, publish, status.
  * Protected by Cloudflare Access in front of the Worker, or ADMIN_PASSWORD as a fallback.
  */
-export async function adminApi(req: Request, env: Env, url: URL): Promise<Response> {
+export async function adminApi(req: Request, env: Env, url: URL, authVia: "access" | "cookie" | "secret" = "cookie"): Promise<Response> {
   const path = url.pathname.replace(/^\/api\//, "");
   const origin = url.origin;
 
@@ -31,8 +33,11 @@ export async function adminApi(req: Request, env: Env, url: URL): Promise<Respon
     const cfg = await getConfig(env);
     const [pages, terms, faqs, bundle] = await Promise.all([getState<unknown[]>(env, "pages"), getState<unknown[]>(env, "terms"), getState<unknown[]>(env, "faqs"), env.CACHE.get("bundle")]);
     const [crawl, generate, pub] = await Promise.all([getJob(env, "crawl"), getJob(env, "generate"), getJob(env, "publish")]);
+    const install = await env.CACHE.get<{ ok: boolean; checkedAt: string; reason: string }>("install:check", "json");
     return json({
       mode: "worker", origin,
+      auth: authVia,
+      install,
       site: cfg?.site ?? null,
       counts: { pages: pages?.length ?? 0, terms: terms?.length ?? 0, faqs: faqs?.length ?? 0, published: !!bundle },
       jobs: { crawl, generate, publish: pub },
@@ -73,6 +78,31 @@ export async function adminApi(req: Request, env: Env, url: URL): Promise<Respon
     const inst = await env.GENERATE.create({ params: { quality: !!quality } });
     await env.CACHE.put("job:generate", JSON.stringify({ name: "generate", status: "running", message: "Starting", startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), instanceId: inst.id }));
     return json({ ok: true, id: inst.id });
+  }
+  // Is the script tag on the owner's homepage? Fetches it and looks for tooltips-help.js.
+  if (path === "check-install" && req.method === "POST") {
+    const cfg = await getConfig(env);
+    if (!cfg) return json({ ok: false, reason: "Set the site address first." });
+    let result: { ok: boolean; reason: string };
+    try {
+      const r = await fetch(cfg.site.url, { redirect: "follow", headers: { "User-Agent": "tooltips.help check", Accept: "text/html" } });
+      const html = (await r.text()).slice(0, 400_000);
+      const has = /tooltips-help\.js/.test(html);
+      const endpointOk = !has || html.includes(origin) || html.includes("data-endpoint=");
+      result = has && endpointOk
+        ? { ok: true, reason: `Found the script tag on ${cfg.site.url}.` }
+        : has ? { ok: false, reason: "Found the script, but its data-endpoint does not point at this Worker." }
+        : { ok: false, reason: r.ok ? `No tooltips-help.js on ${cfg.site.url} yet. Caches can take a few minutes.` : `${cfg.site.url} returned ${r.status}.` };
+    } catch (e) { result = { ok: false, reason: `Could not reach ${cfg.site.url}: ${(e as Error).message}` }; }
+    await env.CACHE.put("install:check", JSON.stringify({ ...result, checkedAt: new Date().toISOString() }));
+    return json(result);
+  }
+  // One-file WordPress plugin: adds the script tag and redirects /llms.txt here.
+  if (path === "wp-plugin" && req.method === "GET") {
+    const cfg = await getConfig(env);
+    const siteName = cfg?.site.name ?? "your site";
+    const zip = zipFiles([{ name: "tooltips-help/tooltips-help.php", data: wordpressPlugin(origin, siteName) }]);
+    return new Response(zip.buffer as ArrayBuffer, { headers: { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="tooltips-help.zip"', "Cache-Control": "no-store" } });
   }
   // Does the owner's own domain serve llms.txt yet (redirect or copy)? Compared by the first line.
   if (path === "check-llms" && req.method === "POST") {

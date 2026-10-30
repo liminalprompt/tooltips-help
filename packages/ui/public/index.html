@@ -22,6 +22,7 @@
       <a href="#prompts">Prompts</a>
     </nav>
     <span id="status" class="muted" aria-live="polite">Loading…</span>
+    <button id="btn-logout" class="toggle" hidden style="margin-left:12px">Sign out</button>
   </div>
 </header>
 
@@ -49,6 +50,12 @@
         <div id="snippet-box" hidden>
           <p style="margin:12px 0 4px"><strong>Add this to your site</strong>, before <code>&lt;/body&gt;</code>:</p>
           <pre class="snippet"><code id="snippet"></code></pre>
+          <div class="row" style="margin-top:10px">
+            <a class="toggle" id="btn-wp" href="/api/wp-plugin" download>WordPress? Download the plugin</a>
+            <button id="btn-check-install">Check my site</button>
+            <span id="install-check" class="muted"></span>
+          </div>
+          <p class="muted" style="margin-top:8px">The plugin adds the tag for you and points <code>/llms.txt</code> at your published glossary. Upload it under Plugins, Add New, Upload.</p>
           <p class="muted" id="links"></p>
         </div>
       </li>

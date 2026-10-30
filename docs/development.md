@@ -47,10 +47,10 @@ The demo state is six made-up terms and two FAQs in `examples/demo/.tooltips-hel
 ```bash
 cd packages/worker
 pnpm build
-npx wrangler dev --port 8787
+npx wrangler dev --port 8787 --local
 ```
 
-Then `http://localhost:8787/admin/`. KV, Workflows, and assets run locally. `AI` and `HELP_SEARCH` always call your real account (they are `remote = true` in `wrangler.toml`) and are billed; the crawl does not use them, so Setup step 2's "Crawl site" is safe to try against any public site.
+Then `http://localhost:8787/admin/`. The first visit asks you to set a password, same as production. KV, Workflows, and assets run locally. With `--local`, the `AI` binding throws when called, so Generate fails fast (and says so on the Setup tab); the crawl, review, publish, pages, auth, install check, and plugin download all work. Without `--local`, wrangler tries to open a remote preview session for the AI binding, which does not currently start for this Worker's binding set; use the CLI with a token if you need to run Generate from a laptop.
 
 Useful during dev: `wrangler dev` exposes a local explorer at `/cdn-cgi/local/explorer/api` for inspecting KV and Workflow instances.
 

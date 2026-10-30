@@ -44,10 +44,10 @@ dataset = "tooltips_help_events"
 binding = "ANALYTICS_SQL"
 
 # Help-center search: hybrid retrieval over your approved FAQs and terms (built-in storage).
+# No local emulation for AI Search; during `wrangler dev` /search falls back to lexical candidates.
 [[ai_search]]
 binding = "HELP_SEARCH"
 instance_name = "tooltips-help-search"
-remote = true
 
 # Optional: serve the help center and glossary on your own subdomain (any registrar; the site
 # itself can be hosted anywhere). Add a CNAME for help.example.com, then uncomment:

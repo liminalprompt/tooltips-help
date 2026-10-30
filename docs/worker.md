@@ -33,6 +33,9 @@ Admin (gated, see Auth):
 | POST | `/api/generate` | Body `{ quality? }`. Starts `GenerateWorkflow`. 400 without a crawl. |
 | POST | `/api/publish` | Builds the bundle, renders pages and agent files, syncs search items. Synchronous. |
 | POST | `/api/check-llms` | Fetches `<site origin>/llms.txt` and reports whether it matches the published file. |
+| POST | `/api/check-install` | Fetches the site homepage and reports whether the script tag is present. Result cached in KV `install:check`. |
+| GET | `/api/wp-plugin` | A zip containing a one-file WordPress plugin that enqueues the script and redirects `/llms.txt`. |
+| POST | `/api/auth/claim`, `/api/auth/login`, `/api/auth/logout` | See Auth. |
 
 ## Bindings
 
@@ -109,10 +112,13 @@ Both wrap their body so a thrown error is written to the job record before the W
 
 ## Auth
 
-The Worker does not implement sessions. Two options:
+`auth.ts`. Three ways in, checked in this order:
 
-- **Cloudflare Access** (recommended): a self-hosted application for the Worker hostname with paths `/admin*` and `/api*`. Access handles login and the Worker never sees credentials.
-- **`ADMIN_PASSWORD`** secret: when set, `/admin` and `/api` require HTTP Basic auth with any username and that password. Meant as a stopgap.
+1. **Cloudflare Access.** A request carrying `Cf-Access-Jwt-Assertion` is let through. Set Access up as a self-hosted application for the Worker hostname with paths `/admin*` and `/api*`. The Worker does not verify the JWT itself; Access only forwards requests that passed, so the header's presence is the signal. Do not expose the Worker on a second hostname that bypasses Access.
+2. **A password set on first visit.** Until one exists, every `/admin` and `/api` request gets a claim page. The first visitor sets a password (10+ characters), stored as a PBKDF2-SHA256 hash in KV `admin:password`. Later visits log in and receive a 30-day HMAC-signed cookie `th_admin`; the signing secret is generated once into KV `admin:secret`. `POST /api/auth/claim`, `/login`, `/logout`.
+3. **`ADMIN_PASSWORD` secret**, if set, is accepted as the password too, and via HTTP Basic auth.
+
+A freshly deployed Worker is unusable until claimed, which is the point: there is no window where the admin is open.
 
 Public runtime routes are never gated. `ALLOWED_ORIGINS` restricts which pages may call them from a browser.
 
