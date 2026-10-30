@@ -42,13 +42,13 @@ Your site does not need to be on Cloudflare. WordPress, Shopify, Squarespace, a 
 
 ### Put the help center on your own subdomain
 
-By default the help center and glossary are at `https://<your-worker>.workers.dev/help/` and `/glossary/`. To serve them at `help.yoursite.com` instead:
+By default the help center and glossary are at `https://<your-worker>.workers.dev/help/` and `/glossary/`. To serve them at `help.example.com` instead:
 
-1. In Cloudflare, add the domain `yoursite.com` to your account if it is not there already (DNS only; you can keep hosting wherever it is), or use a domain already on Cloudflare.
-2. In `wrangler.toml`, uncomment the `routes` line and set the pattern to `help.yoursite.com`, then redeploy. Cloudflare creates the DNS record and certificate for you. From the dashboard: Workers > your Worker > Settings > Domains and Routes > Add custom domain.
-3. Visiting `help.yoursite.com` lands on the help center. The glossary is at `help.yoursite.com/glossary/`.
+1. In Cloudflare, add the domain `example.com` to your account if it is not there already (DNS only; you can keep hosting wherever it is), or use a domain already on Cloudflare.
+2. In `wrangler.toml`, uncomment the `routes` line and set the pattern to `help.example.com`, then redeploy. Cloudflare creates the DNS record and certificate for you. From the dashboard: Workers > your Worker > Settings > Domains and Routes > Add custom domain.
+3. Visiting `help.example.com` lands on the help center. The glossary is at `help.example.com/glossary/`.
 
-If the domain is on Cloudflare, you can go further and route `/help/*` and `/glossary/*` on the main domain to the Worker, so the pages live at `yoursite.com/help/`.
+If the domain is on Cloudflare, you can go further and route `/help/*` and `/glossary/*` on the main domain to the Worker, so the pages live at `example.com/help/`.
 
 ### Developer path: the CLI
 
@@ -57,7 +57,7 @@ Everything above can also run from a terminal, which is handy in CI or for sites
 ```bash
 npm i -g tooltips-help
 export CLOUDFLARE_API_TOKEN=...        # Workers AI, Workers KV, Workers Scripts, AI Search: edit; AI Search: run; Account Analytics: read
-tooltips-help init https://your-site.com
+tooltips-help init https://example.com
 # fill in cloudflare.accountId in tooltips-help.config.json
 tooltips-help crawl
 tooltips-help generate                 # add --quality for the paid copywriting model
