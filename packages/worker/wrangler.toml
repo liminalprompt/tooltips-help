@@ -1,27 +1,57 @@
-# Dev config for this package. `tooltips-help init` writes the user's own copy.
-name = "tooltips-help-dev"
+# tooltips.help, one Worker per site, deployed into the site owner's own Cloudflare account.
+# Everything the admin needs is a binding below; no API token is stored anywhere.
+#
+# After deploying: protect /admin and /api with Cloudflare Access (Zero Trust > Access > Applications,
+# self-hosted, path /admin*), or set a fallback password with `wrangler secret put ADMIN_PASSWORD`.
+name = "tooltips-help"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 
+# Prompts are Markdown files imported as text.
+rules = [{ type = "Text", globs = ["**/*.md"] }]
+
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
 [ai]
 binding = "AI"
+remote = true   # Workers AI always runs in your account, including during `wrangler dev`
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "dev"
+id = "REPLACE_ME"   # the Deploy to Cloudflare button provisions this; with wrangler run: wrangler kv namespace create CACHE
+
+[[workflows]]
+name = "tooltips-help-crawl"
+binding = "CRAWL"
+class_name = "CrawlWorkflow"
+
+[[workflows]]
+name = "tooltips-help-generate"
+binding = "GENERATE"
+class_name = "GenerateWorkflow"
 
 [[analytics_engine_datasets]]
 binding = "EVENTS"
 dataset = "tooltips_help_events"
 
-# Analytics SQL binding (Wrangler 4.145+). Lets /stats run without an API token.
+# Lets the Worker answer stats without an API token. Needs Wrangler 4.145+.
 [analytics]
 binding = "ANALYTICS_SQL"
+
+# Help-center search: hybrid retrieval over your approved FAQs and terms (built-in storage).
+[[ai_search]]
+binding = "HELP_SEARCH"
+instance_name = "tooltips-help-search"
+remote = true
 
 [vars]
 PER_PAGE_CAP = "6"
 EVENTS_DATASET = "tooltips_help_events"
 
-[[ai_search]]
-binding = "HELP_SEARCH"
-instance_name = "tooltips-help-search"
+[observability]
+enabled = true

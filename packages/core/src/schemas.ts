@@ -18,7 +18,7 @@ export const FAQS_SCHEMA = {
   properties: {
     faqs: {
       type: "array",
-      items: { type: "object", properties: { question: str, answer: str, sourceUrls: strArr }, required: ["question", "answer", "sourceUrls"] },
+      items: { type: "object", properties: { question: str, answer: str, topic: str, sourceUrls: strArr }, required: ["question", "answer", "topic", "sourceUrls"] },
     },
   },
   required: ["faqs"],

@@ -23,6 +23,7 @@
     "./prompts": {
       "types": "./dist/prompts.d.ts",
       "import": "./dist/prompts.js"
-    }
+    },
+    "./prompts/*": "./src/prompts/*"
   }
 }

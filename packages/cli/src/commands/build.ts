@@ -2,12 +2,10 @@ import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import pc from "picocolors";
-import type { Bundle, Faq, Term, SiteBrand } from "@tooltips-help/core";
+import { renderGlossaryFiles, renderHelpFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
 import { loadConfig, readState, writeState } from "../state.js";
-import { renderGlossaryPages } from "../glossary-pages.js";
-import { renderHelpPage } from "../help-page.js";
 
-/** Emit the reviewed bundle, the client script, and optional glossary pages into dist/. */
+/** Emit the reviewed bundle, the client script, the Worker, and the static pages into dist/. */
 export async function build() {
   const cfg = loadConfig();
   const terms = (readState<Term[]>("terms") ?? []).filter((t) => t.approved);
@@ -34,21 +32,29 @@ export async function build() {
   const clientDist = join(here, "..", "..", "..", "client", "dist", "tooltips-help.js");
   if (existsSync(clientDist)) copyFileSync(clientDist, "dist/tooltips-help.js");
   else console.log(pc.yellow("Client not built yet; run pnpm build in packages/client."));
-  // The Worker bundle ships inside the CLI package so wrangler.toml can point at dist/worker.js.
   const workerDist = join(here, "..", "..", "..", "worker", "dist", "index.js");
   if (existsSync(workerDist)) copyFileSync(workerDist, "dist/worker.js");
   else console.log(pc.yellow("Worker not built yet; run pnpm build in packages/worker."));
 
+  const brand = readState<SiteBrand>("brand") ?? DEFAULT_BRAND(bundle.siteName);
+  const writeFiles = (files: OutFile[], basePath: string, outDir: string, note: string) => {
+    for (const f of files) {
+      const rel = f.path.startsWith(basePath) ? f.path.slice(basePath.length) : f.path;
+      const abs = join(outDir, rel);
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, f.content);
+    }
+    const custom = join(outDir, "custom.css");
+    if (!existsSync(custom)) writeFileSync(custom, customCssTemplate(note));
+  };
   if (cfg.glossaryPages.enabled) {
-    const brand = readState<SiteBrand>("brand");
-    if (!brand) throw new Error("No brand tokens. Re-run generate with glossaryPages.enabled.");
-    const n = renderGlossaryPages({ ...bundle, terms: bundle.terms.filter((t) => t.glossaryPage) }, brand, cfg.glossaryPages.basePath, cfg.glossaryPages.outDir);
-    console.log(pc.green(`${n} glossary pages -> ${cfg.glossaryPages.outDir}`));
+    const files = renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath);
+    writeFiles(files, cfg.glossaryPages.basePath, cfg.glossaryPages.outDir, "Glossary page styles.");
+    console.log(pc.green(`${files.length - 1} glossary pages -> ${cfg.glossaryPages.outDir}`));
   }
-
   if (cfg.help.enabled) {
-    const brand = readState<SiteBrand>("brand") ?? { siteName: bundle.siteName, fontFamily: "system-ui", colors: { primary: "#2f6fde", text: "#1c1c1a", background: "#ffffff" } };
-    renderHelpPage(bundle, brand, { basePath: cfg.help.basePath, outDir: cfg.help.outDir, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined });
+    const files = renderHelpFiles(bundle, brand, { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined });
+    writeFiles(files, cfg.help.basePath, cfg.help.outDir, "Help center styles.");
     console.log(pc.green(`help center -> ${cfg.help.outDir}/index.html`));
   }
 

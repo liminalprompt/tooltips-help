@@ -1,0 +1,71 @@
+import { renderGlossaryFiles, renderHelpFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
+import type { Env } from "./env.js";
+import { getConfig, getState, setJob, setState } from "./state.js";
+
+/**
+ * Publish = what the CLI's build + deploy did, inside the account:
+ *   reviewed state -> bundle in KV, pages in KV, items in AI Search.
+ * Nothing leaves the account and there is no deploy step.
+ */
+export async function publish(env: Env, origin: string): Promise<{ terms: number; faqs: number; pages: number }> {
+  const cfg = await getConfig(env);
+  if (!cfg) throw new Error("No site configured.");
+  await setJob(env, "publish", { status: "running", message: "Building", done: 0, total: 3 });
+
+  const terms = ((await getState<Term[]>(env, "terms")) ?? []).filter((t) => t.approved);
+  const faqs = ((await getState<Faq[]>(env, "faqs")) ?? []).filter((f) => f.approved);
+  if (!terms.length) throw new Error("No approved words yet. Review first.");
+
+  const bundle: Bundle = {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    siteName: cfg.site.name ?? new URL(cfg.site.url).hostname,
+    terms: terms.map((t) => ({ ...t, variants: t.variants.filter((v) => v.approved) })),
+    faqs,
+    perPageCap: cfg.generation.perPageCap,
+    glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined,
+    personalization: cfg.personalization,
+    profiles: cfg.profiles,
+    help: cfg.help.enabled ? { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl } : undefined,
+  };
+  await env.CACHE.put("bundle", JSON.stringify(bundle));
+  await setState(env, "bundle", bundle);
+  await setJob(env, "publish", { message: "Writing pages", done: 1, total: 3 });
+
+  // Pages are served by this Worker at their paths. custom.css is created once and kept.
+  const brand = (await getState<SiteBrand>(env, "brand")) ?? DEFAULT_BRAND(bundle.siteName);
+  const files: OutFile[] = [];
+  if (cfg.glossaryPages.enabled) files.push(...renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath));
+  if (cfg.help.enabled) files.push(...renderHelpFiles(bundle, brand, { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, scriptSrc: `${origin}/tooltips-help.js`, endpoint: origin }));
+  const oldIndex = (await env.CACHE.get<string[]>("pages:index", "json")) ?? [];
+  for (const f of files) await env.CACHE.put(`page:${f.path}`, f.content, { metadata: { contentType: f.contentType } });
+  for (const base of [cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : null, cfg.help.enabled ? cfg.help.basePath : null]) {
+    if (!base) continue;
+    const key = `page:${base}/custom.css`;
+    if (!(await env.CACHE.get(key))) await env.CACHE.put(key, customCssTemplate("Your overrides."), { metadata: { contentType: "text/css" } });
+  }
+  const newIndex = files.map((f) => f.path);
+  for (const stale of oldIndex.filter((p) => !newIndex.includes(p) && !p.endsWith("custom.css"))) await env.CACHE.delete(`page:${stale}`);
+  await env.CACHE.put("pages:index", JSON.stringify(newIndex));
+  await setJob(env, "publish", { message: "Updating search", done: 2, total: 3 });
+
+  if (cfg.help.enabled && env.HELP_SEARCH) await syncSearchItems(env, bundle);
+  await setJob(env, "publish", { status: "done", message: `Published ${terms.length} words, ${faqs.length} questions, ${files.length} pages`, done: 3, total: 3 });
+  return { terms: terms.length, faqs: faqs.length, pages: files.length };
+}
+
+/** One Markdown item per approved FAQ and term, named by id so search chunks map back. */
+async function syncSearchItems(env: Env, bundle: Bundle): Promise<void> {
+  const items = env.HELP_SEARCH!.items;
+  const existing = new Map<string, string>();
+  for (let page = 1; page < 50; page++) {
+    const r = await items.list({ page, per_page: 50, source: "builtin" }).catch(() => ({ result: [] as Array<{ id: string; key: string }> }));
+    for (const it of r.result ?? []) existing.set(it.key, it.id);
+    if (!r.result?.length || r.result.length < 50) break;
+  }
+  const wanted = new Map<string, string>();
+  for (const f of bundle.faqs) wanted.set(`${f.id}.md`, `# ${f.question}\n\nTopic: ${f.topic}\n\n${f.answer}`);
+  for (const t of bundle.terms) wanted.set(`${t.id}.md`, `# ${t.term}\n\nAlso: ${t.aliases.join(", ")}\n\n${t.definition}`);
+  for (const [key, content] of wanted) await items.upload(key, content);
+  for (const [key, id] of existing) if (!wanted.has(key)) await items.delete(id).catch(() => {});
+}

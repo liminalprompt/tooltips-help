@@ -31,6 +31,7 @@
     document.getElementById("progress-text").textContent = total ? `${Math.min(pos, total)} of ${total} reviewed · ${kept} kept` : "";
 
     if (!total) {
+      clearSide();
       stage.innerHTML = `<div class="tcard stopcard"><h2>No cards yet</h2><p class="muted">Run <code>tooltips-help crawl</code> then <code>tooltips-help generate</code>.</p></div>`;
       return;
     }
@@ -75,6 +76,22 @@
         </div>` : ""}
       </div>`;
 
+    // Wide screens: details live in the side panel, always open.
+    const side = document.getElementById("card-side");
+    if (side) {
+      side.innerHTML = `
+        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Where it shows</h4>
+        <ul style="list-style:none;padding:0;margin:0 0 12px">${(t.pages || []).slice(0, 6).map((p) => `<li style="display:flex;justify-content:space-between;gap:12px;padding:2px 0"><span style="overflow-wrap:anywhere">${esc(p.title || p.url)}</span><span style="color:var(--muted)">${p.count}×</span></li>`).join("")}${t.pages && t.pages.length > 6 ? `<li class="muted">plus ${t.pages.length - 6} more</li>` : ""}</ul>
+        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Already explained?</h4>
+        <p style="margin:0 0 12px">${defined}</p>
+        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Definition page</h4>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px"><input type="checkbox" data-gp-side ${t.glossaryPage ? "checked" : ""}> <span>Give this word its own page${state.config?.glossaryPages?.basePath ? ` at <code>${state.config.glossaryPages.basePath}/${slug(t.term)}.html</code>` : ""}</span></label>
+        ${faqs.length ? `<h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Related questions</h4><ul style="list-style:none;padding:0;margin:0 0 12px">${faqs.map((f) => `<li>${esc(f.question)}</li>`).join("")}</ul>` : ""}
+        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Also matches</h4>
+        <p class="muted" style="margin:0">${(t.aliases || []).map(esc).join(", ") || "no aliases"}</p>`;
+      const gps = side.querySelector("[data-gp-side]");
+      if (gps) gps.onchange = () => { t.glossaryPage = gps.checked; persist(); };
+    }
     const card = stage.firstElementChild;
     requestAnimationFrame(() => card.classList.remove("out-left", "out-right"));
     card.querySelector("[data-def]").addEventListener("blur", (e) => {
@@ -107,7 +124,9 @@
     setTimeout(() => { pos++; draw(); }, 160);
   }
 
+  function clearSide() { const side = document.getElementById("card-side"); if (side) side.innerHTML = ""; }
   function stopCard() {
+    clearSide();
     const kept = state.terms.filter((t) => t.approved && t.reviewed).length;
     const left = order.length - pos;
     stage.innerHTML = `
@@ -127,6 +146,7 @@
   }
 
   function finish() {
+    clearSide();
     const kept = state.terms.filter((t) => t.approved).length;
     const pages = state.terms.filter((t) => t.approved && t.glossaryPage).length;
     stage.innerHTML = `

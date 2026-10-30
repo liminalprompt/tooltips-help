@@ -6,6 +6,8 @@ import { clefDecide } from "./clef.js";
 import { recordDecision, recordEvent } from "./events.js";
 import { stats } from "./stats.js";
 import { helpSearch } from "./search.js";
+import { adminApi, adminGate } from "./admin.js";
+export { CrawlWorkflow, GenerateWorkflow } from "./workflows.js";
 
 /**
  * Routes:
@@ -15,6 +17,9 @@ import { helpSearch } from "./search.js";
  *   GET  /stats?days=30   -> aggregates via Analytics SQL binding (501 if unbound)
  *   GET  /help-bundle     -> FAQs and terms for the help center's instant search
  *   POST /search          -> { q, candidates? } -> best answer among reviewed content, or null
+ *   GET  /admin/*         -> review UI (static assets). Put Cloudflare Access in front.
+ *   *    /api/*           -> admin JSON API (state, config, setup, publish)
+ *   GET  /tooltips-help.js, /glossary/*, /help/*  -> published client script and pages
  *
  * Personalization is an add-on. With it off, every visitor gets the plain definition
  * and nothing is called. With abTest on, a random approved framing per session.
@@ -25,6 +30,28 @@ export default {
     const url = new URL(req.url);
     const cors = corsHeaders(req, env);
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    // Admin: UI assets and JSON API. Access should sit in front; ADMIN_PASSWORD is the fallback gate.
+    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/") || url.pathname.startsWith("/api/")) {
+      const gate = adminGate(req, env);
+      if (gate) return gate;
+      if (url.pathname.startsWith("/api/")) return adminApi(req, env, url);
+      const assetPath = url.pathname === "/admin" || url.pathname === "/admin/" ? "/admin/index.html" : url.pathname;
+      if (url.pathname === "/admin") return Response.redirect(`${url.origin}/admin/`, 301);
+      return env.ASSETS.fetch(new Request(new URL(assetPath, url.origin), req));
+    }
+    if (url.pathname === "/tooltips-help.js") {
+      const r = await env.ASSETS.fetch(req);
+      return new Response(r.body, { status: r.status, headers: { ...Object.fromEntries(r.headers), ...cors, "Cache-Control": "public, max-age=3600" } });
+    }
+    // Published pages (glossary, help center, custom.css) live in KV.
+    if (req.method === "GET" && (url.pathname.startsWith("/glossary") || url.pathname.startsWith("/help"))) {
+      const path = url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname;
+      const hit = await env.CACHE.getWithMetadata<{ contentType?: string }>(`page:${path}`);
+      if (hit.value != null) return new Response(hit.value, { headers: { "Content-Type": `${hit.metadata?.contentType ?? "text/html"}; charset=utf-8`, "Cache-Control": "public, max-age=300" } });
+      if (!url.pathname.endsWith("/") && !/\.[a-z]+$/.test(url.pathname)) return Response.redirect(`${url.origin}${url.pathname}/`, 301);
+      return new Response("Not published yet.", { status: 404 });
+    }
 
     if (url.pathname === "/bundle" && req.method === "GET") {
       const b = await getBundle(env);
@@ -82,7 +109,7 @@ export default {
       return json(s, 200, { ...cors, "Cache-Control": "private, max-age=60" });
     }
 
-    return new Response("tooltips-help", { headers: cors });
+    return new Response("tooltips.help. Admin at /admin.", { headers: cors });
   },
 };
 

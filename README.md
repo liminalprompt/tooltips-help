@@ -23,18 +23,34 @@ crawl ──► digest ──► FAQs ──► terms + definitions ──► 5 
    dwell/click ──► /events ──► KV (yours) ──► later: train local model
 ```
 
-## Quick start
+## Install: one Worker in your own Cloudflare account
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help/tree/main/packages/worker)
+
+The button creates the Worker and provisions everything it binds to: KV, two Workflows, an Analytics Engine dataset, and an AI Search instance. No API token is pasted anywhere; the Worker reaches Workers AI, storage, search and analytics through bindings.
+
+Then:
+
+1. **Protect the admin.** It lives at `https://<your-worker>.workers.dev/admin`. In the Cloudflare dashboard go to Zero Trust > Access > Applications, add a self-hosted application for that hostname with path `/admin*` (and `/api*`), and allow your email. Access is free for up to 50 users. If you'd rather not set that up yet, run `wrangler secret put ADMIN_PASSWORD` to gate the admin with a password.
+2. **Open the admin**, type your site address, click Crawl, then Generate. Both run as Workflows inside your account; the Setup tab shows progress. A 300-page site takes a few minutes.
+3. **Review** the cards. Keep, skip, edit.
+4. **Publish.** One click updates the tooltips, the glossary pages, the help center and the search index. The Setup tab shows the one script tag to add to your site.
+
+The glossary and help center are served by the Worker itself at `/glossary/` and `/help/`. Put them on your own domain by adding a Worker route for those paths, or link to the workers.dev URLs.
+
+### Developer path: the CLI
+
+Everything above can also run from a terminal, which is handy in CI or for sites that need a local crawler. The CLI and the Worker share the same pipeline code.
 
 ```bash
-npm i -g @tooltips-help/cli
-export CLOUDFLARE_API_TOKEN=...        # Workers AI + KV + Workers Scripts edit
+npm i -g tooltips-help
+export CLOUDFLARE_API_TOKEN=...        # Workers AI, Workers KV, Workers Scripts, AI Search: edit; AI Search: run; Account Analytics: read
 tooltips-help init https://your-site.com
 # fill in cloudflare.accountId in tooltips-help.config.json
 tooltips-help crawl
-tooltips-help generate                # add --quality for the paid copywriting model
-tooltips-help review                  # opens http://localhost:4848
+tooltips-help generate                 # add --quality for the paid copywriting model
+tooltips-help review                   # opens http://localhost:4848
 tooltips-help build
-npx wrangler kv namespace create TOOLTIPS_HELP_CACHE   # paste id into wrangler.toml once
 tooltips-help deploy
 ```
 
@@ -59,7 +75,7 @@ Optional hooks so the decision layer knows about your customers, without this sc
 | `packages/core` | Shared types, config schema (zod), term ranking and glossary-size suggestion, prompts as editable Markdown |
 | `packages/cli` | `init`, `crawl`, `generate`, `review`, `build`, `deploy`. Local or AI Search crawler. Workers AI REST client. Glossary page renderer |
 | `packages/client` | Floating UI tooltip runtime: DOM scan, first-occurrence wrapping, per-page cap, session state, feedback beacons |
-| `packages/worker` | Cloudflare Worker: `/bundle`, `/decide`, `/events`. Tiered decisions with KV cache |
+| `packages/worker` | The Worker: public runtime (`/bundle`, `/decide`, `/events`, `/search`), published pages, and the hosted admin (`/admin`, `/api/*`) with crawl and generate Workflows |
 | `packages/ui` | Static review UI served by `tooltips-help review` |
 
 ## Models
@@ -112,7 +128,7 @@ cd examples/demo && node ../../packages/cli/dist/bin.js review
 
 ## Status
 
-Builds and runs end to end on sample data. Not yet run against a live site or a real Cloudflare account. Known gaps: editing a definition marks variants stale but does not regenerate them yet; `estimateNeurons` uses placeholder rates; the AI Search item upload follows the docs but is unexercised.
+Builds and runs end to end on sample data. The hosted admin (Worker + Workflows) and the CLI share one pipeline. Not yet run against a live site or a real Cloudflare account. Known gaps: editing a definition marks variants stale but does not regenerate them yet; `estimateNeurons` uses placeholder rates; the AI Search item upload follows the docs but is unexercised.
 
 ## License
 

@@ -1,0 +1,87 @@
+import type { Env } from "./env.js";
+import { STATE_KEYS, defaultConfig, getConfig, getJob, getState, setConfig, setState, type StateKey } from "./state.js";
+import { stats } from "./stats.js";
+import { publish } from "./publish.js";
+
+/**
+ * JSON API behind /api/*, used by the review UI. Same shape as the CLI's local server
+ * plus setup routes: site, crawl, generate, publish, status.
+ * Protected by Cloudflare Access in front of the Worker, or ADMIN_PASSWORD as a fallback.
+ */
+export async function adminApi(req: Request, env: Env, url: URL): Promise<Response> {
+  const path = url.pathname.replace(/^\/api\//, "");
+  const origin = url.origin;
+
+  if (path.startsWith("state/")) {
+    const key = path.slice(6) as StateKey;
+    if (!STATE_KEYS.includes(key)) return json({ error: "unknown key" }, 404);
+    if (req.method === "GET") return json((await getState(env, key)) ?? null);
+    if (req.method === "PUT") { await setState(env, key, await req.json()); return json({ ok: true }); }
+  }
+  if (path === "config") {
+    if (req.method === "PUT") { await setConfig(env, await req.json()); return json({ ok: true }); }
+    return json(await getConfig(env));
+  }
+  if (path === "stats") {
+    const s = await stats(env, Math.min(Number(url.searchParams.get("days") ?? 30), 90));
+    return json(s ?? { error: "Analytics SQL binding not configured. Add [analytics] binding = \"ANALYTICS_SQL\" to wrangler.toml and redeploy." });
+  }
+  if (path === "status") {
+    const cfg = await getConfig(env);
+    const [pages, terms, faqs, bundle] = await Promise.all([getState<unknown[]>(env, "pages"), getState<unknown[]>(env, "terms"), getState<unknown[]>(env, "faqs"), env.CACHE.get("bundle")]);
+    const [crawl, generate, pub] = await Promise.all([getJob(env, "crawl"), getJob(env, "generate"), getJob(env, "publish")]);
+    return json({
+      mode: "worker", origin,
+      site: cfg?.site ?? null,
+      counts: { pages: pages?.length ?? 0, terms: terms?.length ?? 0, faqs: faqs?.length ?? 0, published: !!bundle },
+      jobs: { crawl, generate, publish: pub },
+      search: !!env.HELP_SEARCH, analytics: !!env.ANALYTICS_SQL,
+      snippet: `<script src="${origin}/tooltips-help.js" data-endpoint="${origin}" defer></script>`,
+      helpUrl: cfg?.help.enabled ? `${origin}${cfg.help.basePath}/` : null,
+      glossaryUrl: cfg?.glossaryPages.enabled ? `${origin}${cfg.glossaryPages.basePath}/` : null,
+    });
+  }
+  if (path === "site" && req.method === "POST") {
+    const { url: siteUrl, maxPages } = (await req.json()) as { url: string; maxPages?: number };
+    let u: URL;
+    try { u = new URL(siteUrl.startsWith("http") ? siteUrl : `https://${siteUrl}`); } catch { return json({ error: "That doesn't look like a web address." }, 400); }
+    const cfg = (await getConfig(env)) ?? defaultConfig(u.toString());
+    cfg.site.url = u.toString(); cfg.site.name = u.hostname; if (maxPages) cfg.site.maxPages = maxPages;
+    await setConfig(env, cfg);
+    return json({ ok: true, site: cfg.site });
+  }
+  if (path === "crawl" && req.method === "POST") {
+    const cfg = await getConfig(env);
+    if (!cfg) return json({ error: "Set the site address first." }, 400);
+    const running = await getJob(env, "crawl");
+    if (running?.status === "running" && Date.now() - Date.parse(running.updatedAt) < 10 * 60_000) return json({ error: "A crawl is already running." }, 409);
+    const inst = await env.CRAWL.create({ params: { siteUrl: cfg.site.url, maxPages: cfg.site.maxPages } });
+    await env.CACHE.put("job:crawl", JSON.stringify({ name: "crawl", status: "running", message: "Starting", startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), instanceId: inst.id }));
+    return json({ ok: true, id: inst.id });
+  }
+  if (path === "generate" && req.method === "POST") {
+    const { quality } = (await req.json().catch(() => ({}))) as { quality?: boolean };
+    const pages = await getState<unknown[]>(env, "pages");
+    if (!pages?.length) return json({ error: "Crawl the site first." }, 400);
+    const inst = await env.GENERATE.create({ params: { quality: !!quality } });
+    await env.CACHE.put("job:generate", JSON.stringify({ name: "generate", status: "running", message: "Starting", startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), instanceId: inst.id }));
+    return json({ ok: true, id: inst.id });
+  }
+  if (path === "publish" && req.method === "POST") {
+    try { return json(await publish(env, origin)); }
+    catch (e) { await env.CACHE.put("job:publish", JSON.stringify({ name: "publish", status: "error", message: (e as Error).message, startedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })); return json({ error: (e as Error).message }, 400); }
+  }
+  return json({ error: "not found" }, 404);
+}
+
+/** Basic-auth fallback. Returns a 401 response when a password is set and missing, else null. */
+export function adminGate(req: Request, env: Env): Response | null {
+  if (!env.ADMIN_PASSWORD) return null;
+  const h = req.headers.get("Authorization") ?? "";
+  const ok = h.startsWith("Basic ") && atob(h.slice(6)).split(":").slice(1).join(":") === env.ADMIN_PASSWORD;
+  return ok ? null : new Response("Sign in to the tooltips.help admin.", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="tooltips.help admin"' } });
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}

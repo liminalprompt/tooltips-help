@@ -11,10 +11,16 @@ const MAX = 160;
 let state = { terms: [], faqs: [], size: null, config: null };
 
 async function load() {
-  [state.terms, state.faqs, state.size, state.config] = await Promise.all([
+  [state.terms, state.faqs, state.size, state.config, state.status] = await Promise.all([
     api.get("terms"), api.get("faqs"), api.get("size-suggestion"), api.config(),
+    fetch("/api/status").then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   state.terms ??= []; state.faqs ??= [];
+  if (state.status?.mode === "worker") {
+    $("#nav-setup").hidden = false;
+    renderSetup();
+    if (!state.terms.length) showPage("#setup");
+  }
   renderSize(); renderTerms(); renderFaqs(); renderProfiles(); renderPrompts(); renderPersonalize();
   if (window.renderDeck) window.renderDeck();
   updateStatus();
@@ -37,16 +43,72 @@ const topicClass = (() => {
 })();
 
 // Nav
-document.querySelectorAll("nav a").forEach((a) =>
-  a.addEventListener("click", (e) => {
+function showPage(hash) {
+  document.querySelectorAll("nav a").forEach((x) => x.classList.toggle("on", x.getAttribute("href") === hash));
+  document.querySelectorAll(".page").forEach((p) => (p.hidden = "#" + p.id !== hash));
+  if (hash === "#stats") renderStats();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showPage(a.getAttribute("href")); }));
+
+// Setup (hosted admin only)
+let pollTimer;
+async function renderSetup() {
+  const st = state.status;
+  const site = $("#step-site"), crawl = $("#step-crawl"), pub = $("#step-publish");
+  const set = (el, cls, stateText, note) => { el.classList.toggle("done", cls === "done"); el.querySelector("[data-state]").textContent = stateText || ""; if (note != null) el.querySelector("[data-note]").textContent = note; };
+
+  $("#site-url").value = st.site?.url ?? "";
+  set(site, st.site ? "done" : "", st.site ? "Saved" : "", st.site ? `We'll read up to ${st.site.maxPages} pages.` : "");
+  $("#site-form").onsubmit = async (e) => {
     e.preventDefault();
-    document.querySelectorAll("nav a").forEach((x) => x.classList.remove("on"));
-    a.classList.add("on");
-    document.querySelectorAll(".page").forEach((p) => (p.hidden = "#" + p.id !== a.getAttribute("href")));
-    if (a.getAttribute("href") === "#stats") renderStats();
-    window.scrollTo(0, 0);
-  }),
-);
+    const r = await fetch("/api/site", { method: "POST", body: JSON.stringify({ url: $("#site-url").value }) }).then((r) => r.json());
+    if (r.error) return set(site, "", "", r.error);
+    await refreshStatus(); renderSetup();
+  };
+
+  const j = st.jobs || {};
+  const crawlJob = j.crawl, genJob = j.generate, pubJob = j.publish;
+  const busy = crawlJob?.status === "running" || genJob?.status === "running";
+  const bar = crawl.querySelector(".progress");
+  const active = genJob?.status === "running" ? genJob : crawlJob?.status === "running" ? crawlJob : null;
+  bar.hidden = !active;
+  if (active && active.total) bar.querySelector("[data-bar]").style.width = `${Math.round(((active.done ?? 0) / active.total) * 100)}%`;
+  const crawlState = st.counts.terms ? "done" : "";
+  set(crawl, crawlState,
+    st.counts.terms ? `${st.counts.terms} words, ${st.counts.faqs} questions` : st.counts.pages ? `${st.counts.pages} pages read` : "",
+    active ? active.message : genJob?.status === "error" ? `Generation failed: ${genJob.message}` : crawlJob?.status === "error" ? `Crawl failed: ${crawlJob.message}` : crawlJob?.status === "done" && !st.counts.terms ? `${crawlJob.message}. Now generate the cards.` : genJob?.status === "done" ? `${genJob.message}. Go to Review.` : "");
+  $("#btn-crawl").disabled = !st.site || busy;
+  $("#btn-generate").disabled = !st.counts.pages || busy;
+  $("#btn-crawl").textContent = st.counts.pages ? "Crawl again" : "Crawl site";
+  $("#btn-crawl").onclick = async () => { const r = await fetch("/api/crawl", { method: "POST" }).then((r) => r.json()); if (r.error) set(crawl, "", "", r.error); else startPolling(); };
+  $("#btn-generate").onclick = async () => { const r = await fetch("/api/generate", { method: "POST", body: JSON.stringify({ quality: $("#opt-quality").checked }) }).then((r) => r.json()); if (r.error) set(crawl, "", "", r.error); else startPolling(); };
+
+  const kept = state.terms.filter((t) => t.approved).length;
+  set(pub, st.counts.published ? "done" : "", st.counts.published ? "Live" : "", pubJob?.status === "error" ? pubJob.message : pubJob?.status === "done" ? pubJob.message : kept ? `${kept} words ready to publish.` : "");
+  $("#btn-publish").disabled = !kept;
+  $("#btn-publish").onclick = async () => {
+    set(pub, "", "Publishing…", "");
+    const r = await fetch("/api/publish", { method: "POST" }).then((r) => r.json());
+    await refreshStatus(); renderSetup();
+    if (r.error) set(pub, "", "", r.error);
+  };
+  $("#snippet-box").hidden = !st.counts.published;
+  $("#snippet").textContent = st.snippet;
+  $("#links").innerHTML = [st.helpUrl && `<a href="${st.helpUrl}" target="_blank">Help center</a>`, st.glossaryUrl && `<a href="${st.glossaryUrl}" target="_blank">Glossary</a>`].filter(Boolean).join(" · ");
+  if (busy) startPolling(); else clearInterval(pollTimer);
+}
+async function refreshStatus() { state.status = await fetch("/api/status").then((r) => r.json()); }
+function startPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    await refreshStatus();
+    const j = state.status.jobs || {};
+    const busy = j.crawl?.status === "running" || j.generate?.status === "running";
+    if (!busy) { clearInterval(pollTimer); [state.terms, state.faqs, state.size] = await Promise.all([api.get("terms"), api.get("faqs"), api.get("size-suggestion")]); state.terms ??= []; state.faqs ??= []; renderSize(); renderTerms(); renderFaqs(); if (window.renderDeck) window.renderDeck(); updateStatus(); }
+    renderSetup();
+  }, 3000);
+}
 
 function renderSize() {
   const s = state.size;

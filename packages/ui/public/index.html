@@ -12,6 +12,7 @@
   <div class="bar">
     <span class="brand">tooltips.help</span>
     <nav aria-label="Sections">
+      <a href="#setup" id="nav-setup" hidden>Setup</a>
       <a href="#deck" class="on">Review</a>
       <a href="#size">Size</a>
       <a href="#faqs">FAQs</a>
@@ -25,12 +26,44 @@
 </header>
 
 <main>
+  <section id="setup" class="page" hidden>
+    <h1>Set up your site</h1>
+    <p class="muted">Three steps, all inside your Cloudflare account. Nothing leaves it.</p>
+    <ol class="steps">
+      <li class="step" id="step-site">
+        <div class="step-head"><span class="num">1</span><strong>Your site</strong><span class="step-state" data-state></span></div>
+        <form class="row" id="site-form"><input type="url" id="site-url" placeholder="https://your-site.com" aria-label="Site address" required style="max-width:420px"><button type="submit" class="primary">Save</button></form>
+        <p class="muted step-note" data-note></p>
+      </li>
+      <li class="step" id="step-crawl">
+        <div class="step-head"><span class="num">2</span><strong>Read your pages and write the cards</strong><span class="step-state" data-state></span></div>
+        <div class="row"><button id="btn-crawl">Crawl site</button><button id="btn-generate">Generate cards</button><label class="muted" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="opt-quality"> Better writing model (Workers Paid)</label></div>
+        <div class="progress thin" hidden><div data-bar></div></div>
+        <p class="muted step-note" data-note></p>
+      </li>
+      <li class="step" id="step-publish">
+        <div class="step-head"><span class="num">3</span><strong>Publish</strong><span class="step-state" data-state></span></div>
+        <p class="muted">Review the cards, then publish. Publishing updates the tooltips, glossary pages, help center and search in one go. Republish any time after edits.</p>
+        <div class="row"><button id="btn-publish" class="primary">Publish</button></div>
+        <p class="muted step-note" data-note></p>
+        <div id="snippet-box" hidden>
+          <p style="margin:12px 0 4px"><strong>Add this to your site</strong>, before <code>&lt;/body&gt;</code>:</p>
+          <pre class="snippet"><code id="snippet"></code></pre>
+          <p class="muted" id="links"></p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
   <section id="deck" class="page">
     <h1>Review your words</h1>
     <p class="muted">One card per word your customers might not know. Keep it, skip it, or fix the definition. <span class="kbd-hint">← skip, → keep, ↓ details.</span></p>
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Review progress"><div id="progress-bar"></div></div>
     <span id="progress-text" class="muted"></span>
-    <div id="card-stage"></div>
+    <div class="deck-wrap">
+      <div id="card-stage"></div>
+      <aside id="card-side" class="side" aria-label="Details for this word"></aside>
+    </div>
   </section>
 
   <section id="size" class="page" hidden>

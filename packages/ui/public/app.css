@@ -96,10 +96,34 @@ table.kv td:last-child{font-weight:600}
 .card .q{font-weight:var(--w-semibold)}
 code{font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
 
+/* Setup */
+.steps{list-style:none;padding:0;margin:var(--s4) 0 0;max-width:760px}
+.step{padding:var(--s4) 0 var(--s5);border-top:1px solid var(--line)}
+.step-head{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
+.num{width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:var(--w-semibold)}
+.step.done .num{background:var(--keep);border-color:var(--keep);color:var(--on-keep)}
+.step-state{font-size:13px;color:var(--muted);margin-left:auto}
+.step-note{margin:var(--s2) 0 0;min-height:1em}
+.progress.thin{margin:var(--s3) 0 0;max-width:420px}
+.progress.thin div{height:100%;background:var(--accent-fill);width:0;transition:width var(--dur)}
+.snippet{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s3) var(--s4);overflow:auto;font-size:13px;margin:0}
+#step-site form{margin:0}
+
 /* Deck */
 .progress{height:4px;background:var(--line);border-radius:2px;margin:var(--s3) 0 var(--s1);overflow:hidden}
 #progress-bar{height:100%;background:var(--keep);width:0;transition:width var(--dur)}
-#card-stage{max-width:640px;margin:var(--s4) auto 0}
+.deck-wrap{display:grid;grid-template-columns:minmax(0,640px);justify-content:center;gap:var(--s5);margin-top:var(--s4)}
+#card-stage{min-width:0}
+.side{display:none}
+@media (min-width:1024px){
+  main{max-width:1200px}
+  .deck-wrap{grid-template-columns:minmax(0,640px) minmax(280px,380px);justify-content:start}
+  .side{display:block;position:sticky;top:72px;align-self:start;font-size:14px;padding:var(--s4) var(--s5);background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+  .side:empty{display:none}
+  .tcard .more{display:none}
+  .actions button[data-act=more]{display:none}
+  .actions{grid-template-columns:1fr 1fr}
+}
 .tcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5) var(--s5) var(--s4);transition:transform var(--dur),opacity var(--dur)}
 .tcard.out-left{transform:translateX(-60px) rotate(-3deg);opacity:0}
 .tcard.out-right{transform:translateX(60px) rotate(3deg);opacity:0}
