@@ -56,13 +56,12 @@ Useful during dev: `wrangler dev` exposes a local explorer at `/cdn-cgi/local/ex
 
 ## Tests
 
-There is no automated test suite yet. What has been verified by hand is listed in the top-level README under Status. The first tests worth writing:
+`packages/client` has an interaction test: `pnpm test` there runs Playwright against a stubbed page (see client.md). Everything else is verified by hand so far. The next tests worth writing:
 
 - `core/ranking`: `scoreTerm`, `suggestGlossarySize`, `pickTermsForPage` with fixtures.
 - `core/pipeline`: `buildCandidates` and `findSentence` on a small page set.
 - `worker/rules`: `matchProfile` against a table of sessions and profiles.
 - `worker/search`: the no-model shortcut thresholds.
-- `client/scan`: DOM wrapping with the skip list and the per-page cap, in jsdom.
 
 ## Conventions
 

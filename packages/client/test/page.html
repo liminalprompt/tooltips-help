@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>tooltip ux test</title>
+<style>body{font:18px/1.6 system-ui;margin:40px;max-width:640px}</style></head><body>
+<main>
+<h1>Stoneware mug</h1>
+<p>Orders placed before 2pm ship in the same fulfillment window. Returns after 45 days are issued as store credit. Seconds are final sale.</p>
+<p>Another paragraph mentions the fulfillment window again, and seconds again.</p>
+<a href="#after" id="after">Next link on the page</a>
+</main>
+<script>
+// Stub the Worker: /bundle and /decide answer locally so the test needs no server.
+const BUNDLE = { perPageCap: 6, mentions: "first", glossaryBase: "/glossary", terms: [
+  { id: "t1", term: "fulfillment window", aliases: [], definition: "The time between your order and it leaving the studio.", score: 3, slug: "fulfillment-window" },
+  { id: "t2", term: "store credit", aliases: [], definition: "A balance you can spend on future orders.", score: 2, slug: "store-credit" },
+  { id: "t3", term: "seconds", aliases: [], definition: "Items with small cosmetic flaws at a reduced price.", score: 2.5 },
+]};
+const realFetch = window.fetch;
+window.fetch = async (url, opts) => {
+  const u = String(url);
+  if (u.endsWith("/bundle")) return new Response(JSON.stringify(BUNDLE), { headers: { "Content-Type": "application/json" } });
+  if (u.endsWith("/decide")) { const b = JSON.parse(opts.body); const t = BUNDLE.terms.find((x) => x.id === b.element); return new Response(JSON.stringify({ framing: "plain", show: true, source: "default", text: t.definition }), { headers: { "Content-Type": "application/json" } }); }
+  return realFetch(url, opts);
+};
+</script>
+<script src="../dist/tooltips-help.js" data-endpoint="https://stub.invalid" defer></script>
+</body></html>

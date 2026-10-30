@@ -30,7 +30,8 @@ Positioning is Floating UI (`computePosition` with `offset`, `flip`, `shift`, `a
 
 Input modes are chosen once at load from `(hover: none), (pointer: coarse)`:
 
-- **Mouse:** opens on `mouseenter` and focus, closes on `mouseleave`, blur, or Escape. Stays open while the pointer is over the tooltip so the term link is clickable.
+- **Mouse:** opens on `mouseenter` and focus, closes when the pointer leaves both the word and the tooltip, or on Escape.
+- **Keyboard:** focus opens. The tooltip is inserted right after the word in the DOM, so Tab moves from the word into the term link and the tooltip stays open; tabbing on past closes it. Escape closes and returns focus to the word.
 - **Touch:** tap toggles. A tap anywhere outside the term and tooltip closes it. Only one tooltip is open at a time. Enter and Space toggle from a keyboard.
 
 On first open the tooltip shows the default definition immediately, then calls `POST <endpoint>/decide` once per term per page load and swaps in the returned text. If the response has `show: false` the tooltip closes and will not reopen. The tooltip carries `data-framing` and `data-source` for debugging.
@@ -99,6 +100,10 @@ Clicking a result that links to an in-page anchor opens the matching `<details>`
 ## Styling
 
 The injected stylesheet is small and uses class names `st-term`, `st-tip`, `st-more`, `st-arrow`. Override them in the site's own CSS; the script's rules are not `!important`. On the generated help page the result classes are `results`, `hit`, `best`, `miss`, styled by `help.css` and overridable in `custom.css`.
+
+## Interaction checks
+
+`pnpm test` in `packages/client` runs `test/ux.mjs` with Playwright against `test/page.html`, which stubs the Worker. It checks wrapping and the cap, roles and `aria-expanded`, the term-link header and its accessible name, viewport fit, mouse open and close, keyboard open, Tab into the link, Escape returning focus, and on an emulated phone: tap to open, tap again to close, tap outside to close.
 
 ## Accessibility notes
 
