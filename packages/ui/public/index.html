@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review · tooltips.help</title>
+<link rel="stylesheet" href="polaris.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">tooltips.help</span>
+    <nav aria-label="Sections">
+      <a href="#deck" class="on">Review</a>
+      <a href="#size">Size</a>
+      <a href="#faqs">FAQs</a>
+      <a href="#personalize">Personalize</a>
+      <a href="#stats">Stats</a>
+      <a href="#all">All terms</a>
+      <a href="#prompts">Prompts</a>
+    </nav>
+    <span id="status" class="muted" aria-live="polite">Loading…</span>
+  </div>
+</header>
+
+<main>
+  <section id="deck" class="page">
+    <h1>Review your words</h1>
+    <p class="muted">One card per word your customers might not know. Keep it, skip it, or fix the definition. <span class="kbd-hint">← skip, → keep, ↓ details.</span></p>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Review progress"><div id="progress-bar"></div></div>
+    <span id="progress-text" class="muted"></span>
+    <div id="card-stage"></div>
+  </section>
+
+  <section id="size" class="page" hidden>
+    <h1>How many words</h1>
+    <p class="muted">Suggested from the crawl. Change the target and apply it to re-pick the strongest words. Applying replaces any keep or skip choices you made in Review.</p>
+    <table class="kv" id="size-table"></table>
+    <div class="apply">
+      <label>Target <input type="range" id="size-slider" min="1" max="250" step="1"> <output id="size-out"></output></label>
+      <button id="size-apply">Apply target</button>
+      <span id="size-note" class="muted"></span>
+    </div>
+    <p id="size-reasoning" class="muted" style="margin-top:12px"></p>
+  </section>
+
+  <section id="faqs" class="page" hidden>
+    <h1>Questions customers ask</h1>
+    <p class="muted">Included questions appear in the help center and feed the glossary definitions.</p>
+    <div class="rows" id="faq-list"></div>
+  </section>
+
+  <section id="personalize" class="page" hidden>
+    <h1>Personalize tooltips</h1>
+    <p class="muted">Off: every visitor sees the plain definition and no model is called. On: a decision model picks one of your approved framings per visitor in about 40 ms, cached per session. Most sites stay inside the Workers AI free tier.</p>
+    <div class="card">
+      <label class="row"><input type="checkbox" id="pers-enabled"> <span class="grow">Personalize tooltips</span></label>
+      <label class="row" style="margin-top:8px"><input type="checkbox" id="pers-ab"> <span class="grow">A/B mode: show each visitor one random approved framing and compare results in Stats. No model involved.</span></label>
+      <p id="pers-note" class="muted" style="margin:12px 0 0"></p>
+    </div>
+    <details><summary class="muted">Per-profile levels (advanced)</summary><div id="profile-list"></div></details>
+  </section>
+
+  <section id="stats" class="page" hidden>
+    <h1>What visitors hover</h1>
+    <p class="muted">Last 30 days from your Analytics Engine dataset.</p>
+    <div id="stats-body"></div>
+  </section>
+
+  <section id="all" class="page" hidden>
+    <h1>All words</h1>
+    <p class="muted">Every candidate with its five framings. Edit text inline; changes save as you go.</p>
+    <input type="search" id="term-filter" placeholder="Filter by word" aria-label="Filter words">
+    <div id="term-list"></div>
+  </section>
+
+  <section id="prompts" class="page" hidden>
+    <h1>Prompts</h1>
+    <p class="muted">The generation prompts are Markdown files. Edit them in the folder below and run <code>tooltips-help generate</code> again.</p>
+    <div id="prompt-list"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.log
+# Working state for a real site lives at the project root; the demo copy under examples/ is committed.
+/.tooltips-help/
+/tooltips-help.config.json
+/wrangler.toml
+# Generated from @shopify/polaris-tokens by `pnpm build` in packages/ui
+packages/ui/public/polaris.css

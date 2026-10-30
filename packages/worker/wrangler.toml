@@ -1,0 +1,27 @@
+# Dev config for this package. `tooltips-help init` writes the user's own copy.
+name = "tooltips-help-dev"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "dev"
+
+[[analytics_engine_datasets]]
+binding = "EVENTS"
+dataset = "tooltips_help_events"
+
+# Analytics SQL binding (Wrangler 4.145+). Lets /stats run without an API token.
+[analytics]
+binding = "ANALYTICS_SQL"
+
+[vars]
+PER_PAGE_CAP = "6"
+EVENTS_DATASET = "tooltips_help_events"
+
+[[ai_search]]
+binding = "HELP_SEARCH"
+instance_name = "tooltips-help-search"

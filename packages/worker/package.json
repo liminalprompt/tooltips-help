@@ -1,0 +1,19 @@
+{
+  "name": "@tooltips-help/worker",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --target=es2022 --outfile=dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@tooltips-help/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.2026.0",
+    "esbuild": "^0.24.0",
+    "wrangler": "^4.0.0"
+  }
+}

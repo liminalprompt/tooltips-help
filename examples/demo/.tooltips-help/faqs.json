@@ -1,0 +1,20 @@
+[
+  {
+    "id": "faq-1",
+    "question": "How long does shipping take?",
+    "answer": "Orders ship within one business day and arrive in two to five.",
+    "topic": "Shipping",
+    "sourceUrls": [
+      "https://example.com/shipping"
+    ],
+    "approved": true
+  },
+  {
+    "id": "faq-2",
+    "question": "Can I return an item?",
+    "answer": "Yes, within 30 days in original condition.",
+    "topic": "Returns",
+    "sourceUrls": [],
+    "approved": true
+  }
+]

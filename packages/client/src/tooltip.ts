@@ -1,0 +1,114 @@
+import { computePosition, flip, shift, offset, arrow, autoUpdate } from "@floating-ui/dom";
+import type { ClientTerm, Decision } from "./types.js";
+
+/**
+ * Headless tooltip on Floating UI with the WAI-ARIA tooltip pattern.
+ * Renders the default definition instantly, swaps in the decided variant when it arrives.
+ *
+ * Input modes:
+ *   mouse     hover opens, leaving closes
+ *   keyboard  focus opens, blur or Escape closes
+ *   touch     tap toggles, tapping anywhere else closes; the tooltip stays open while
+ *             the finger is on it so "Learn more" is tappable
+ */
+const TOUCH = matchMedia("(hover: none), (pointer: coarse)").matches;
+let openTip: (() => void) | null = null;
+if (TOUCH) {
+  document.addEventListener("pointerdown", (e) => {
+    const t = e.target as HTMLElement;
+    if (!t.closest(".st-tip, .st-term")) openTip?.();
+  }, { passive: true });
+}
+export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: () => Promise<Decision | null>, glossaryHref?: string) {
+  const tip = document.createElement("div");
+  tip.className = "st-tip";
+  tip.id = `st-tip-${term.id}`;
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  const text = document.createElement("span");
+  text.textContent = term.definition;
+  tip.append(text);
+  if (glossaryHref) {
+    const a = document.createElement("a");
+    a.href = glossaryHref;
+    a.textContent = "Learn more";
+    a.className = "st-more";
+    tip.append(a);
+  }
+  const arrowEl = document.createElement("div");
+  arrowEl.className = "st-arrow";
+  tip.append(arrowEl);
+  document.body.append(tip);
+
+  let cleanup: (() => void) | null = null;
+  let decided = false;
+  let shownAt = 0;
+
+  const show = async () => {
+    if (!tip.hidden) return;
+    if (TOUCH) { openTip?.(); openTip = hide; }
+    tip.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    shownAt = performance.now();
+    cleanup = autoUpdate(trigger, tip, async () => {
+      const { x, y, placement, middlewareData } = await computePosition(trigger, tip, {
+        placement: "top",
+        middleware: [offset(8), flip(), shift({ padding: 8 }), arrow({ element: arrowEl })],
+      });
+      Object.assign(tip.style, { left: `${x}px`, top: `${y}px` });
+      const side = placement.split("-")[0];
+      const a = middlewareData.arrow;
+      Object.assign(arrowEl.style, {
+        left: a?.x != null ? `${a.x}px` : "",
+        top: a?.y != null ? `${a.y}px` : "",
+        [{ top: "bottom", bottom: "top", left: "right", right: "left" }[side]!]: "-4px",
+      });
+    });
+    if (!decided) {
+      decided = true;
+      const d = await decide();
+      if (d && !d.show) { hide(); return; }
+      if (d?.text) text.textContent = d.text;
+      tip.dataset.framing = d?.framing ?? "plain";
+      tip.dataset.source = d?.source ?? "default";
+    }
+  };
+  const hide = () => {
+    if (!tip.hidden) {
+      const dwell = Math.round(performance.now() - shownAt);
+      trigger.dispatchEvent(new CustomEvent("st:dismiss", { bubbles: true, detail: { term: term.id, dwell, framing: tip.dataset.framing } }));
+    }
+    tip.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    cleanup?.();
+    cleanup = null;
+    if (openTip === hide) openTip = null;
+  };
+
+  if (TOUCH) {
+    // Tap toggles. No hover events on touch devices, and blur would close it before "Learn more" is reachable.
+    trigger.addEventListener("click", (e) => { e.preventDefault(); tip.hidden ? show() : hide(); });
+    trigger.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tip.hidden ? show() : hide(); } });
+  } else {
+    trigger.addEventListener("mouseenter", show);
+    trigger.addEventListener("focus", show);
+    trigger.addEventListener("mouseleave", hide);
+    trigger.addEventListener("blur", hide);
+    trigger.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+    // Keep open while the pointer moves from the word onto the tooltip to click "Learn more".
+    tip.addEventListener("mouseenter", () => { cleanup || show(); });
+    tip.addEventListener("mouseleave", hide);
+  }
+  tip.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest(".st-more")) trigger.dispatchEvent(new CustomEvent("st:click", { bubbles: true, detail: { term: term.id, framing: tip.dataset.framing } }));
+  });
+}
+
+export const BASE_CSS = `
+.st-term{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.st-tip{position:absolute;top:0;left:0;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border-radius:8px;background:#1a1a1a;color:#fff;font-size:13px;line-height:1.5;z-index:9999;pointer-events:auto}
+@media (hover:none){.st-term{text-decoration-style:solid;text-decoration-thickness:1px;-webkit-tap-highlight-color:transparent}.st-tip{font-size:14px;padding:12px 14px}.st-more{padding:6px 0;font-size:14px}}
+.st-tip[hidden]{display:none}
+.st-more{display:block;margin-top:6px;color:#9fd1ff;font-size:12px}
+.st-arrow{position:absolute;width:8px;height:8px;background:inherit;transform:rotate(45deg)}
+`;

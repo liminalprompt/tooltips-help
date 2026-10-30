@@ -1,0 +1,414 @@
+[
+  {
+    "id": "term-1",
+    "term": "Fulfillment window",
+    "aliases": [
+      "fulfillment windows"
+    ],
+    "definition": "The time between when you place an order and when it leaves our warehouse.",
+    "variants": [
+      {
+        "framing": "plain",
+        "text": "The time between when you place an order and when it leaves our warehouse.",
+        "approved": true
+      },
+      {
+        "framing": "value",
+        "text": "The time between when you place an order and when it leaves our warehouse.",
+        "approved": true
+      },
+      {
+        "framing": "trust",
+        "text": "The time between when you place an order and when it leaves our warehouse.",
+        "approved": true
+      },
+      {
+        "framing": "tech",
+        "text": "The time between when you place an order and when it leaves our warehouse.",
+        "approved": true
+      },
+      {
+        "framing": "resume",
+        "text": "The time between when you place an order and when it leaves our warehouse.",
+        "approved": true
+      }
+    ],
+    "stats": {
+      "pagesSeen": 5,
+      "occurrences": 10,
+      "definedInPlace": false,
+      "faqMentions": 1
+    },
+    "score": 3.1,
+    "approved": true,
+    "relatedFaqIds": [
+      "faq-1"
+    ],
+    "example": {
+      "sentence": "Orders placed before 2pm ship in the same fulfillment window.",
+      "url": "https://example.com/shipping",
+      "title": "Shipping"
+    },
+    "pages": [
+      {
+        "url": "https://example.com/shipping",
+        "title": "Shipping",
+        "count": 5
+      },
+      {
+        "url": "https://example.com/faq",
+        "title": "FAQ",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/",
+        "title": "Home",
+        "count": 1
+      }
+    ],
+    "glossaryPage": true,
+    "reviewed": false
+  },
+  {
+    "id": "term-2",
+    "term": "Restock notice",
+    "aliases": [
+      "restock notices"
+    ],
+    "definition": "An email we send when an out-of-stock item is available again.",
+    "variants": [
+      {
+        "framing": "plain",
+        "text": "An email we send when an out-of-stock item is available again.",
+        "approved": true
+      },
+      {
+        "framing": "value",
+        "text": "An email we send when an out-of-stock item is available again.",
+        "approved": true
+      },
+      {
+        "framing": "trust",
+        "text": "An email we send when an out-of-stock item is available again.",
+        "approved": true
+      },
+      {
+        "framing": "tech",
+        "text": "An email we send when an out-of-stock item is available again.",
+        "approved": true
+      },
+      {
+        "framing": "resume",
+        "text": "An email we send when an out-of-stock item is available again.",
+        "approved": true
+      }
+    ],
+    "stats": {
+      "pagesSeen": 4,
+      "occurrences": 8,
+      "definedInPlace": false,
+      "faqMentions": 0
+    },
+    "score": 2.6,
+    "approved": true,
+    "relatedFaqIds": [],
+    "example": {
+      "sentence": "Sign up for a restock notice and we'll email you the moment it's back.",
+      "url": "https://example.com/product-page",
+      "title": "Product page"
+    },
+    "pages": [
+      {
+        "url": "https://example.com/product-page",
+        "title": "Product page",
+        "count": 4
+      },
+      {
+        "url": "https://example.com/faq",
+        "title": "FAQ",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/",
+        "title": "Home",
+        "count": 1
+      }
+    ],
+    "glossaryPage": true,
+    "reviewed": false
+  },
+  {
+    "id": "term-3",
+    "term": "Store credit",
+    "aliases": [
+      "store credits"
+    ],
+    "definition": "A balance on your account you can spend on future orders instead of a refund.",
+    "variants": [
+      {
+        "framing": "plain",
+        "text": "A balance on your account you can spend on future orders instead of a refund.",
+        "approved": true
+      },
+      {
+        "framing": "value",
+        "text": "A balance on your account you can spend on future orders instead of a refund.",
+        "approved": true
+      },
+      {
+        "framing": "trust",
+        "text": "A balance on your account you can spend on future orders instead of a refund.",
+        "approved": true
+      },
+      {
+        "framing": "tech",
+        "text": "A balance on your account you can spend on future orders instead of a refund.",
+        "approved": true
+      },
+      {
+        "framing": "resume",
+        "text": "A balance on your account you can spend on future orders instead of a refund.",
+        "approved": true
+      }
+    ],
+    "stats": {
+      "pagesSeen": 6,
+      "occurrences": 12,
+      "definedInPlace": true,
+      "faqMentions": 1
+    },
+    "score": 2.9,
+    "approved": true,
+    "relatedFaqIds": [
+      "faq-2"
+    ],
+    "example": {
+      "sentence": "Returns after 30 days are issued as store credit.",
+      "url": "https://example.com/returns",
+      "title": "Returns"
+    },
+    "pages": [
+      {
+        "url": "https://example.com/returns",
+        "title": "Returns",
+        "count": 6
+      },
+      {
+        "url": "https://example.com/faq",
+        "title": "FAQ",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/",
+        "title": "Home",
+        "count": 1
+      }
+    ],
+    "glossaryPage": true,
+    "reviewed": false
+  },
+  {
+    "id": "term-4",
+    "term": "Bundle pricing",
+    "aliases": [
+      "bundle pricings"
+    ],
+    "definition": "A discount applied automatically when you buy items from the same set together.",
+    "variants": [
+      {
+        "framing": "plain",
+        "text": "A discount applied automatically when you buy items from the same set together.",
+        "approved": true
+      },
+      {
+        "framing": "value",
+        "text": "A discount applied automatically when you buy items from the same set together.",
+        "approved": true
+      },
+      {
+        "framing": "trust",
+        "text": "A discount applied automatically when you buy items from the same set together.",
+        "approved": true
+      },
+      {
+        "framing": "tech",
+        "text": "A discount applied automatically when you buy items from the same set together.",
+        "approved": true
+      },
+      {
+        "framing": "resume",
+        "text": "A discount applied automatically when you buy items from the same set together.",
+        "approved": true
+      }
+    ],
+    "stats": {
+      "pagesSeen": 3,
+      "occurrences": 6,
+      "definedInPlace": false,
+      "faqMentions": 0
+    },
+    "score": 1.4,
+    "approved": true,
+    "relatedFaqIds": [],
+    "example": {
+      "sentence": "Bundle pricing kicks in when you add any three mugs to your cart.",
+      "url": "https://example.com/mugs",
+      "title": "Mugs"
+    },
+    "pages": [
+      {
+        "url": "https://example.com/mugs",
+        "title": "Mugs",
+        "count": 3
+      },
+      {
+        "url": "https://example.com/faq",
+        "title": "FAQ",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/",
+        "title": "Home",
+        "count": 1
+      }
+    ],
+    "glossaryPage": true,
+    "reviewed": false
+  },
+  {
+    "id": "term-5",
+    "term": "Carbon-neutral shipping",
+    "aliases": [
+      "carbon-neutral shippings"
+    ],
+    "definition": "We offset the emissions from delivering your order at no extra cost.",
+    "variants": [
+      {
+        "framing": "plain",
+        "text": "We offset the emissions from delivering your order at no extra cost.",
+        "approved": true
+      },
+      {
+        "framing": "value",
+        "text": "We offset the emissions from delivering your order at no extra cost.",
+        "approved": true
+      },
+      {
+        "framing": "trust",
+        "text": "We offset the emissions from delivering your order at no extra cost.",
+        "approved": true
+      },
+      {
+        "framing": "tech",
+        "text": "We offset the emissions from delivering your order at no extra cost.",
+        "approved": true
+      },
+      {
+        "framing": "resume",
+        "text": "We offset the emissions from delivering your order at no extra cost.",
+        "approved": true
+      }
+    ],
+    "stats": {
+      "pagesSeen": 2,
+      "occurrences": 4,
+      "definedInPlace": false,
+      "faqMentions": 0
+    },
+    "score": 1.1,
+    "approved": true,
+    "relatedFaqIds": [],
+    "example": {
+      "sentence": "Every order ships carbon-neutral through our logistics partner.",
+      "url": "https://example.com/about",
+      "title": "About"
+    },
+    "pages": [
+      {
+        "url": "https://example.com/about",
+        "title": "About",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/faq",
+        "title": "FAQ",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/",
+        "title": "Home",
+        "count": 1
+      }
+    ],
+    "glossaryPage": true,
+    "reviewed": false
+  },
+  {
+    "id": "term-6",
+    "term": "Seconds",
+    "aliases": [
+      "secondss"
+    ],
+    "definition": "Items with small cosmetic flaws sold at a reduced price.",
+    "variants": [
+      {
+        "framing": "plain",
+        "text": "Items with small cosmetic flaws sold at a reduced price.",
+        "approved": true
+      },
+      {
+        "framing": "value",
+        "text": "Items with small cosmetic flaws sold at a reduced price.",
+        "approved": true
+      },
+      {
+        "framing": "trust",
+        "text": "Items with small cosmetic flaws sold at a reduced price.",
+        "approved": true
+      },
+      {
+        "framing": "tech",
+        "text": "Items with small cosmetic flaws sold at a reduced price.",
+        "approved": true
+      },
+      {
+        "framing": "resume",
+        "text": "Items with small cosmetic flaws sold at a reduced price.",
+        "approved": true
+      }
+    ],
+    "stats": {
+      "pagesSeen": 3,
+      "occurrences": 6,
+      "definedInPlace": true,
+      "faqMentions": 0
+    },
+    "score": 0.9,
+    "approved": true,
+    "relatedFaqIds": [],
+    "example": {
+      "sentence": "Seconds are final sale and ship within the normal window.",
+      "url": "https://example.com/seconds-sale",
+      "title": "Seconds sale"
+    },
+    "pages": [
+      {
+        "url": "https://example.com/seconds-sale",
+        "title": "Seconds sale",
+        "count": 3
+      },
+      {
+        "url": "https://example.com/faq",
+        "title": "FAQ",
+        "count": 2
+      },
+      {
+        "url": "https://example.com/",
+        "title": "Home",
+        "count": 1
+      }
+    ],
+    "glossaryPage": true,
+    "reviewed": false
+  }
+]

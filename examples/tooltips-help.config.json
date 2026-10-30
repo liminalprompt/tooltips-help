@@ -1,0 +1,80 @@
+{
+  "site": {
+    "url": "https://example.com",
+    "name": "Example",
+    "maxPages": 500
+  },
+  "cloudflare": {
+    "accountId": "YOUR_ACCOUNT_ID",
+    "tokenEnv": "CLOUDFLARE_API_TOKEN",
+    "workerName": "tooltips-help",
+    "aiSearchInstance": "tooltips-help-search"
+  },
+  "models": {
+    "digest": "@cf/zai-org/glm-5.3-flash",
+    "extract": "@cf/openai/gpt-oss-120b",
+    "copywrite": "@cf/openai/gpt-oss-120b",
+    "copywriteQuality": "@cf/zai-org/glm-5.3",
+    "decide": "@cf/cloudflare/clef-flash"
+  },
+  "generation": {
+    "faqTarget": 100,
+    "glossaryTarget": null,
+    "glossaryFloor": 25,
+    "glossaryCeiling": 250,
+    "perPageCap": 6,
+    "variantMaxChars": 160,
+    "useQualityTier": false
+  },
+  "glossaryPages": {
+    "enabled": true,
+    "basePath": "/glossary",
+    "outDir": "./dist/glossary"
+  },
+  "profiles": [
+    {
+      "id": "cold",
+      "label": "First visit from paid search",
+      "rules": {
+        "minVisits": 1,
+        "utmCampaignIncludes": [
+          "*"
+        ]
+      },
+      "personalizationLevel": 1,
+      "preferredFraming": "plain"
+    },
+    {
+      "id": "returning-cart",
+      "label": "Returning with abandoned cart",
+      "rules": {
+        "minVisits": 2,
+        "cartState": "abandoned"
+      },
+      "personalizationLevel": 3,
+      "preferredFraming": "resume"
+    },
+    {
+      "id": "enterprise",
+      "label": "Enterprise evaluator",
+      "rules": {
+        "minVisits": 2,
+        "device": "desktop",
+        "knownCustomer": false
+      },
+      "personalizationLevel": 3,
+      "preferredFraming": "trust"
+    }
+  ],
+  "help": {
+    "enabled": true,
+    "basePath": "/help",
+    "outDir": "./dist/help",
+    "title": "Help center",
+    "contactUrl": "https://example.com/contact"
+  },
+  "personalization": {
+    "enabled": false,
+    "abTest": false
+  }
+}
