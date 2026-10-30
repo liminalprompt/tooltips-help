@@ -3,3 +3,5 @@ frames/
 audio/
 *.mp4
 preview/
+tts/node_modules/
+tts/.wrangler/

@@ -1,0 +1,9 @@
+# Throwaway local Worker: turns text into speech with Workers AI, for the reel voiceover.
+# Run with `npx wrangler dev --port 8790` from this folder; it uses your wrangler login. Never deployed.
+name = "reel-tts"
+main = "index.js"
+compatibility_date = "2026-08-18"
+
+[ai]
+binding = "AI"
+remote = true

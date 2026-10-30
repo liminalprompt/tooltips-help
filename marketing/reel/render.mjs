@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 
 const FPS = Number(process.argv[2] ?? 24);
-const DUR = Number(process.argv[3] ?? 55);
+const DUR = Number(process.argv[3] ?? 56.5);
 const W = 1080, H = 1920;
 const frames = Math.round(FPS * DUR);
 
