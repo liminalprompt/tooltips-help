@@ -30,7 +30,7 @@ Positioning is Floating UI (`computePosition` with `offset`, `flip`, `shift`, `a
 
 Input modes are chosen once at load from `(hover: none), (pointer: coarse)`:
 
-- **Mouse:** opens on `mouseenter` and focus, closes on `mouseleave`, blur, or Escape. Stays open while the pointer is over the tooltip so the "Learn more" link is clickable.
+- **Mouse:** opens on `mouseenter` and focus, closes on `mouseleave`, blur, or Escape. Stays open while the pointer is over the tooltip so the term link is clickable.
 - **Touch:** tap toggles. A tap anywhere outside the term and tooltip closes it. Only one tooltip is open at a time. Enter and Space toggle from a keyboard.
 
 On first open the tooltip shows the default definition immediately, then calls `POST <endpoint>/decide` once per term per page load and swaps in the returned text. If the response has `show: false` the tooltip closes and will not reopen. The tooltip carries `data-framing` and `data-source` for debugging.
@@ -78,7 +78,7 @@ Both are optional and are called at hover time.
 The script dispatches bubbling DOM events on the wrapped term:
 
 - `st:dismiss` with `detail: { term, dwell, framing }` when a tooltip closes. `dwell` is milliseconds open.
-- `st:click` with `detail: { term, framing }` when the "Learn more" link is clicked.
+- `st:click` with `detail: { term, framing }` when the term link in the tooltip is clicked.
 
 The same events are batched and sent to `POST <endpoint>/events` every 15 seconds and on `pagehide` using `sendBeacon`, with the page path added. Nothing else is sent.
 
@@ -104,4 +104,6 @@ The injected stylesheet is small and uses class names `st-term`, `st-tip`, `st-m
 
 Terms are focusable buttons with `aria-expanded`. Tooltips use `role="tooltip"` and `aria-describedby`. Escape closes. Focus outlines are not removed.
 
-Known gap: a tooltip that contains the "Learn more" link is strictly a disclosure, not a tooltip, under the ARIA authoring practices. Switching roles when a link is present is on the list.
+The tooltip is a small card: a header line with the term name, which is a link to the glossary page when one exists, and the definition under it. The link text is the term itself with an accessible name of "<term>, full definition", never a repeated "Learn more".
+
+Known gap: a tooltip that contains a link is strictly a disclosure, not a tooltip, under the ARIA authoring practices. Switching roles when a link is present is on the list.

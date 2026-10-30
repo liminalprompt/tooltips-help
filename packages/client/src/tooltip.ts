@@ -9,7 +9,7 @@ import type { ClientTerm, Decision } from "./types.js";
  *   mouse     hover opens, leaving closes
  *   keyboard  focus opens, blur or Escape closes
  *   touch     tap toggles, tapping anywhere else closes; the tooltip stays open while
- *             the finger is on it so "Learn more" is tappable
+ *             the finger is on it so the term link is tappable
  */
 const TOUCH = matchMedia("(hover: none), (pointer: coarse)").matches;
 let openTip: (() => void) | null = null;
@@ -25,16 +25,21 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
   tip.id = trigger.getAttribute("aria-describedby") ?? `st-tip-${term.id}`;
   tip.setAttribute("role", "tooltip");
   tip.hidden = true;
-  const text = document.createElement("span");
-  text.textContent = term.definition;
-  tip.append(text);
+  // Header line names the term. When a glossary page exists it is the link, so the link text is
+  // the term itself rather than a repeated "Learn more" (WCAG 2.4.4, and better for anyone scanning links).
+  const head = document.createElement(glossaryHref ? "a" : "strong");
+  head.className = "st-head";
+  head.textContent = term.term;
   if (glossaryHref) {
-    const a = document.createElement("a");
-    a.href = glossaryHref;
-    a.textContent = "Learn more";
-    a.className = "st-more";
-    tip.append(a);
+    (head as HTMLAnchorElement).href = glossaryHref;
+    head.setAttribute("aria-label", `${term.term}, full definition`);
+    head.classList.add("st-more");
+    head.insertAdjacentHTML("beforeend", '<span aria-hidden="true"> ↗</span>');
   }
+  const text = document.createElement("span");
+  text.className = "st-text";
+  text.textContent = term.definition;
+  tip.append(head, text);
   const arrowEl = document.createElement("div");
   arrowEl.className = "st-arrow";
   tip.append(arrowEl);
@@ -87,7 +92,7 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
   };
 
   if (TOUCH) {
-    // Tap toggles. No hover events on touch devices, and blur would close it before "Learn more" is reachable.
+    // Tap toggles. No hover events on touch devices, and blur would close it before the term link is reachable.
     trigger.addEventListener("click", (e) => { e.preventDefault(); tip.hidden ? show() : hide(); });
     trigger.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tip.hidden ? show() : hide(); } });
   } else {
@@ -96,7 +101,7 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
     trigger.addEventListener("mouseleave", hide);
     trigger.addEventListener("blur", hide);
     trigger.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
-    // Keep open while the pointer moves from the word onto the tooltip to click "Learn more".
+    // Keep open while the pointer moves from the word onto the tooltip to click the term link.
     tip.addEventListener("mouseenter", () => { cleanup || show(); });
     tip.addEventListener("mouseleave", hide);
   }
@@ -108,8 +113,11 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
 export const BASE_CSS = `
 .st-term{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 .st-tip{position:absolute;top:0;left:0;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border-radius:8px;background:#1a1a1a;color:#fff;font-size:13px;line-height:1.5;z-index:9999;pointer-events:auto}
-@media (hover:none){.st-term{text-decoration-style:solid;text-decoration-thickness:1px;-webkit-tap-highlight-color:transparent}.st-tip{font-size:14px;padding:12px 14px}.st-more{padding:6px 0;font-size:14px}}
+@media (hover:none){.st-term{text-decoration-style:solid;text-decoration-thickness:1px;-webkit-tap-highlight-color:transparent}.st-tip{font-size:14px;padding:12px 14px}a.st-head{padding:4px 0;display:inline-block}}
 .st-tip[hidden]{display:none}
-.st-more{display:block;margin-top:6px;color:#9fd1ff;font-size:12px}
+.st-head{display:block;font-weight:600;margin-bottom:4px;color:#fff}
+a.st-head{color:#9fd1ff;text-decoration:none}
+a.st-head:hover,a.st-head:focus-visible{text-decoration:underline}
+.st-text{display:block}
 .st-arrow{position:absolute;width:8px;height:8px;background:inherit;transform:rotate(45deg)}
 `;
