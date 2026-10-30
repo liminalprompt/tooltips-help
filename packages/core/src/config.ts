@@ -60,6 +60,8 @@ export const ConfigSchema = z.object({
     glossaryFloor: z.number().int().default(25),
     glossaryCeiling: z.number().int().default(250),
     perPageCap: z.number().int().default(6),
+    /** "first": only the first mention of a term on a page gets a tooltip. "all": every mention. Per-term override on the card. */
+    mentions: z.enum(["first", "all"]).default("first"),
     variantMaxChars: z.number().int().default(160),
     useQualityTier: z.boolean().default(false),
   }).default({}),

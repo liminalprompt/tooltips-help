@@ -58,8 +58,9 @@ export default {
       if (!b) return json({ error: "no bundle" }, 404, cors);
       const client = {
         perPageCap: b.perPageCap,
+        mentions: b.mentions ?? "first",
         glossaryBase: b.glossaryBase,
-        terms: b.terms.map((t) => ({ id: t.id, term: t.term, aliases: t.aliases, definition: t.definition, score: t.score, slug: t.glossaryPage ? slug(t) : undefined })),
+        terms: b.terms.map((t) => ({ id: t.id, term: t.term, aliases: t.aliases, definition: t.definition, score: t.score, slug: t.glossaryPage ? slug(t) : undefined, mentions: t.mentions, excludePaths: t.excludePaths?.length ? t.excludePaths : undefined })),
       };
       return json(client, 200, { ...cors, "Cache-Control": "public, max-age=300" });
     }

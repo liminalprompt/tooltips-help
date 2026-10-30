@@ -21,7 +21,7 @@ async function load() {
     renderSetup();
     if (!state.terms.length) showPage("#setup");
   }
-  renderSize(); renderTerms(); renderFaqs(); renderProfiles(); renderPrompts(); renderPersonalize();
+  renderSize(); renderTerms(); renderFaqs(); renderProfiles(); renderPrompts(); renderPersonalize(); renderMentionsDefault();
   if (window.renderDeck) window.renderDeck();
   updateStatus();
 }
@@ -145,6 +145,13 @@ function renderSize() {
     state.terms.sort((a, b) => b.score - a.score).forEach((t, i) => { t.approved = i < n; t.reviewed = true; });
     api.put("terms", state.terms).then(() => { note.textContent = `Applied. ${n} words kept.`; renderTerms(); renderSize(); updateStatus(); if (window.renderDeck) window.renderDeck(); });
   };
+}
+
+function renderMentionsDefault() {
+  const sel = $("#mentions-default");
+  if (!sel || !state.config) return;
+  sel.value = state.config.generation?.mentions || "first";
+  sel.onchange = () => { state.config.generation = { ...(state.config.generation || {}), mentions: sel.value }; api.put("config", state.config).then(() => status("Saved. Publish to apply.")); if (window.renderDeck) window.renderDeck(); };
 }
 
 function includeToggle(on, label) {

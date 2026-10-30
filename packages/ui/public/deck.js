@@ -15,6 +15,48 @@
     draw();
   };
 
+
+  // Details block shared by the side panel (wide screens) and the in-card panel (narrow screens).
+  function detailsHtml(t, faqs, defined) {
+    const siteDefault = state.config?.generation?.mentions || "first";
+    const mode = t.mentions || "default";
+    const pages = (t.pages || []).slice(0, 6);
+    const excluded = (p) => (t.excludePaths || []).includes(pathOf(p.url));
+    return `
+      <h4>Where it shows</h4>
+      <ul>${pages.map((p, i) => `<li><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:0;cursor:pointer"><input type="checkbox" data-page="${i}" ${excluded(p) ? "" : "checked"} aria-label="Show on ${esc(p.title || p.url)}"><span style="overflow-wrap:anywhere;${excluded(p) ? "text-decoration:line-through;opacity:.6" : ""}">${esc(p.title || p.url)}</span></label><span>${p.count}×</span></li>`).join("")}
+      ${t.pages && t.pages.length > 6 ? `<li><span class="muted">plus ${t.pages.length - 6} more</span></li>` : ""}</ul>
+      <p class="muted" style="margin:4px 0 0">Untick a page to keep this word off it.</p>
+      <h4>Which mentions</h4>
+      <label style="display:flex;gap:8px;align-items:center"><span>On a page, show the tooltip on</span>
+        <select data-mentions aria-label="Which mentions get a tooltip">
+          <option value="default" ${mode === "default" ? "selected" : ""}>site default (${siteDefault === "all" ? "every mention" : "first mention"})</option>
+          <option value="first" ${mode === "first" ? "selected" : ""}>first mention only</option>
+          <option value="all" ${mode === "all" ? "selected" : ""}>every mention</option>
+        </select></label>
+      <h4>Already explained?</h4>
+      <p>${defined}</p>
+      <h4>Definition page</h4>
+      <label><input type="checkbox" data-gp ${t.glossaryPage ? "checked" : ""}> Give this word its own glossary page${state.config?.glossaryPages?.basePath ? ` at <code>${state.config.glossaryPages.basePath}/${slug(t.term)}.html</code>` : ""}</label>
+      ${faqs.length ? `<h4>Related questions</h4><ul>${faqs.map((f) => `<li><span>${esc(f.question)}</span></li>`).join("")}</ul>` : ""}
+      <h4>Also matches</h4>
+      <p class="muted">${(t.aliases || []).map(esc).join(", ") || "no aliases"}</p>`;
+  }
+  function wireDetails(root, t) {
+    root.querySelectorAll("[data-page]").forEach((cb) => (cb.onchange = () => {
+      const p = pathOf(t.pages[cb.dataset.page].url);
+      const set = new Set(t.excludePaths || []);
+      cb.checked ? set.delete(p) : set.add(p);
+      t.excludePaths = [...set];
+      persist(); draw();
+    }));
+    const sel = root.querySelector("[data-mentions]");
+    if (sel) sel.onchange = () => { if (sel.value === "default") delete t.mentions; else t.mentions = sel.value; persist(); };
+    const gp = root.querySelector("[data-gp]");
+    if (gp) gp.onchange = () => { t.glossaryPage = gp.checked; persist(); };
+  }
+  function pathOf(url) { try { return new URL(url).pathname; } catch { return url; } }
+
   function confidence(t) {
     const solid = t.stats.pagesSeen >= 3 && !t.stats.definedInPlace;
     if (t.score >= 2.5 && solid) return ["Strong pick", "keep"];
@@ -61,37 +103,12 @@
           <button data-act="undo" ${history.length ? "" : "disabled"}>Undo last</button>
           <span>Click the definition to edit it</span>
         </div>
-        ${showMore ? `
-        <div class="more">
-          <h4>Where it shows</h4>
-          <ul>${(t.pages || []).slice(0, 5).map((p) => `<li><span>${esc(p.title || p.url)}</span><span>${p.count}×</span></li>`).join("")}
-          ${t.pages && t.pages.length > 5 ? `<li><span class="muted">plus ${t.pages.length - 5} more</span></li>` : ""}</ul>
-          <h4>Already explained?</h4>
-          <p>${defined}</p>
-          <h4>Definition page</h4>
-          <label><input type="checkbox" data-gp ${t.glossaryPage ? "checked" : ""}> Give this word its own glossary page${state.config?.glossaryPages?.basePath ? ` at <code>${state.config.glossaryPages.basePath}/${slug(t.term)}.html</code>` : ""}</label>
-          ${faqs.length ? `<h4>Related questions</h4><ul>${faqs.map((f) => `<li><span>${esc(f.question)}</span></li>`).join("")}</ul>` : ""}
-          <h4>Also matches</h4>
-          <p class="muted">${(t.aliases || []).map(esc).join(", ") || "no aliases"}</p>
-        </div>` : ""}
+        ${showMore ? `<div class="more">${detailsHtml(t, faqs, defined)}</div>` : ""}
       </div>`;
 
     // Wide screens: details live in the side panel, always open.
     const side = document.getElementById("card-side");
-    if (side) {
-      side.innerHTML = `
-        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Where it shows</h4>
-        <ul style="list-style:none;padding:0;margin:0 0 12px">${(t.pages || []).slice(0, 6).map((p) => `<li style="display:flex;justify-content:space-between;gap:12px;padding:2px 0"><span style="overflow-wrap:anywhere">${esc(p.title || p.url)}</span><span style="color:var(--muted)">${p.count}×</span></li>`).join("")}${t.pages && t.pages.length > 6 ? `<li class="muted">plus ${t.pages.length - 6} more</li>` : ""}</ul>
-        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Already explained?</h4>
-        <p style="margin:0 0 12px">${defined}</p>
-        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Definition page</h4>
-        <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px"><input type="checkbox" data-gp-side ${t.glossaryPage ? "checked" : ""}> <span>Give this word its own page${state.config?.glossaryPages?.basePath ? ` at <code>${state.config.glossaryPages.basePath}/${slug(t.term)}.html</code>` : ""}</span></label>
-        ${faqs.length ? `<h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Related questions</h4><ul style="list-style:none;padding:0;margin:0 0 12px">${faqs.map((f) => `<li>${esc(f.question)}</li>`).join("")}</ul>` : ""}
-        <h4 style="margin:0 0 4px;font-size:12px;color:var(--muted)">Also matches</h4>
-        <p class="muted" style="margin:0">${(t.aliases || []).map(esc).join(", ") || "no aliases"}</p>`;
-      const gps = side.querySelector("[data-gp-side]");
-      if (gps) gps.onchange = () => { t.glossaryPage = gps.checked; persist(); };
-    }
+    if (side) { side.innerHTML = detailsHtml(t, faqs, defined); wireDetails(side, t); }
     const card = stage.firstElementChild;
     requestAnimationFrame(() => card.classList.remove("out-left", "out-right"));
     card.querySelector("[data-def]").addEventListener("blur", (e) => {
@@ -99,8 +116,8 @@
       if (v && v !== t.definition) { t.definition = v; t.variantsStale = true; persist(); }
     });
     card.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => act(b.dataset.act)));
-    const gp = card.querySelector("[data-gp]");
-    if (gp) gp.onchange = () => { t.glossaryPage = gp.checked; persist(); };
+    const more = card.querySelector(".more");
+    if (more) wireDetails(more, t);
   }
 
   function act(a) {

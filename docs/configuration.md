@@ -45,7 +45,8 @@ All model ids are Workers AI ids.
 | `glossaryTarget` | `null` | Number of terms to define. `null` means use the crawl's suggestion. |
 | `glossaryFloor` | 25 | Lower bound for the suggestion. |
 | `glossaryCeiling` | 250 | Upper bound for the suggestion. |
-| `perPageCap` | 6 | Maximum tooltips wrapped on one page. First occurrence of each term only. |
+| `perPageCap` | 6 | Maximum distinct terms wrapped on one page. |
+| `mentions` | `first` | Site default: wrap only the first mention of a term on a page, or `all` of them. Each term can override with its own `mentions`. |
 | `variantMaxChars` | 160 | Hard cut applied to every framing text. |
 | `useQualityTier` | false | Use `models.copywriteQuality` for framings. |
 
@@ -100,6 +101,8 @@ Rule fields, all optional, all must hold when present:
 | `knownCustomer` | boolean | equals the hook value |
 | `cartState` | `none` / `active` / `abandoned` | equals the hook value |
 | `device` | `mobile` / `desktop` | viewport under 768px is mobile |
+
+Terms also carry two per-word placement fields set from the review card: `mentions` (`first` or `all`, overriding the site default) and `excludePaths` (paths or globs where the term never gets a tooltip).
 
 `personalizationLevel` is 0 to 3. See [personalization.md](personalization.md). `preferredFraming` is one of `plain`, `value`, `trust`, `tech`, `resume`.
 

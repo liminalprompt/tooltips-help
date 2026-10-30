@@ -22,7 +22,7 @@ if (TOUCH) {
 export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: () => Promise<Decision | null>, glossaryHref?: string) {
   const tip = document.createElement("div");
   tip.className = "st-tip";
-  tip.id = `st-tip-${term.id}`;
+  tip.id = trigger.getAttribute("aria-describedby") ?? `st-tip-${term.id}`;
   tip.setAttribute("role", "tooltip");
   tip.hidden = true;
   const text = document.createElement("span");

@@ -78,3 +78,10 @@ export function pickTermsForPage(pageText: string, terms: Term[], cap: number): 
     .sort((a, b) => b.score - a.score)
     .slice(0, cap);
 }
+
+/** Match a page path against an exact path or a simple glob (* matches any run of characters). */
+export function pathMatches(path: string, pattern: string): boolean {
+  if (!pattern.includes("*")) return path === pattern || path === pattern.replace(/\/$/, "") || path.replace(/\/$/, "") === pattern;
+  const re = new RegExp("^" + pattern.split("*").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
+  return re.test(path);
+}

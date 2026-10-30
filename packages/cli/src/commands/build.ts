@@ -19,6 +19,7 @@ export async function build() {
     terms: terms.map((t) => ({ ...t, variants: t.variants.filter((v) => v.approved) })),
     faqs,
     perPageCap: cfg.generation.perPageCap,
+    mentions: cfg.generation.mentions,
     glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined,
     personalization: cfg.personalization,
     profiles: cfg.profiles,

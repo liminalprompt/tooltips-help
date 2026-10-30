@@ -115,6 +115,14 @@ code{font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4p
 .deck-wrap{display:grid;grid-template-columns:minmax(0,640px);justify-content:center;gap:var(--s5);margin-top:var(--s4)}
 #card-stage{min-width:0}
 .side{display:none}
+.side h4,.more h4{margin:14px 0 4px;font-size:12px;color:var(--muted);font-weight:var(--w-semibold)}
+.side h4:first-child{margin-top:0}
+.side ul,.more ul{margin:0;padding:0;list-style:none}
+.side li,.more li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.side li span:last-child,.more li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.side label,.more label{display:flex;gap:8px;align-items:flex-start}
+.side p,.more p{margin:0}
+select{font:inherit;padding:4px 8px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--fg)}
 @media (min-width:1024px){
   main{max-width:1200px}
   .deck-wrap{grid-template-columns:minmax(0,640px) minmax(280px,380px);justify-content:start}

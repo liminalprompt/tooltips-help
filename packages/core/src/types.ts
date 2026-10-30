@@ -32,6 +32,13 @@ export interface Term {
   pages: { url: string; title: string; count: number }[];
   /** Give this term its own glossary page. */
   glossaryPage: boolean;
+  /**
+   * Which mentions on a page get a tooltip. Unset means the site default
+   * (generation.mentions, "first" unless changed).
+   */
+  mentions?: "first" | "all";
+  /** Page paths where this term never gets a tooltip. Exact paths or globs like /blog/*. */
+  excludePaths?: string[];
 }
 
 export interface Faq {
@@ -80,6 +87,8 @@ export interface Bundle {
   terms: Term[];
   faqs: Faq[];
   perPageCap: number;
+  /** Site default for how many mentions per page get a tooltip. */
+  mentions: "first" | "all";
   glossaryBase?: string;
   help?: { basePath: string; contactUrl?: string; title: string };
   personalization: { enabled: boolean; abTest: boolean };
