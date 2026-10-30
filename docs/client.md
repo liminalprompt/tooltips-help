@@ -107,8 +107,8 @@ The injected stylesheet is small and uses class names `st-term`, `st-tip`, `st-m
 
 ## Accessibility notes
 
-Terms are focusable buttons with `aria-expanded`. Tooltips use `role="tooltip"` and `aria-describedby`. Escape closes. Focus outlines are not removed.
+Terms are focusable buttons with `aria-expanded`. Escape closes and returns focus. Focus outlines are not removed.
 
 The tooltip is a small card: a header line with the term name, which is a link to the glossary page when one exists, and the definition under it. The link text is the term itself with an accessible name of "<term>, full definition", never a repeated "Learn more".
 
-Known gap: a tooltip that contains a link is strictly a disclosure, not a tooltip, under the ARIA authoring practices. Switching roles when a link is present is on the list.
+Roles follow the content. A text-only popup is a real `role="tooltip"` referenced by `aria-describedby`. A popup that contains the glossary link is a disclosure panel instead: `role="group"` labeled with the term, and the word carries `aria-controls` pointing at it, alongside `role="button"` and `aria-expanded`. `role="tooltip"` must not contain interactive content, so the two cases get different semantics.

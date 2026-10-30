@@ -22,6 +22,13 @@ const browser = await chromium.launch();
   check("link accessible name describes purpose", head.label === "fulfillment window, full definition", head.label);
   check("no 'Learn more' text anywhere", (await page.textContent("body")).includes("Learn more") === false);
   check("aria-expanded true while open", await page.$eval(".st-term", (e) => e.getAttribute("aria-expanded") === "true"));
+  const roles = await page.evaluate(() => {
+    const withLink = document.querySelector(".st-term"); const tipL = document.getElementById(withLink.getAttribute("aria-controls") || "");
+    const noLink = [...document.querySelectorAll(".st-term")].find((t) => t.textContent === "seconds"); const tipN = document.getElementById(noLink.getAttribute("aria-describedby") || "");
+    return { linkRole: tipL?.getAttribute("role"), linkLabel: tipL?.getAttribute("aria-label"), linkDescribed: withLink.hasAttribute("aria-describedby"), plainRole: tipN?.getAttribute("role") };
+  });
+  check("panel with a link is a labeled group the button controls", roles.linkRole === "group" && roles.linkLabel === "fulfillment window" && !roles.linkDescribed, JSON.stringify(roles));
+  check("text-only popup stays a real tooltip", roles.plainRole === "tooltip", JSON.stringify(roles));
   const box = await page.$eval(".st-tip:not([hidden])", (e) => { const r = e.getBoundingClientRect(); return { w: r.width, x: r.x, y: r.y }; });
   check("tooltip within viewport and under 300px", box.w <= 300 && box.x >= 0 && box.y >= 0, JSON.stringify(box));
   await page.screenshot({ path: `${here}hover.png` });

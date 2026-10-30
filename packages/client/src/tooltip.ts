@@ -23,8 +23,17 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
   const tip = document.createElement("div");
   tip.className = "st-tip";
   tip.id = trigger.getAttribute("aria-describedby") ?? `st-tip-${term.id}`;
-  tip.setAttribute("role", "tooltip");
   tip.hidden = true;
+  // Text-only: a true tooltip that describes the word. With a link inside: a disclosure panel
+  // the button controls, since role=tooltip must not contain interactive content.
+  if (glossaryHref) {
+    tip.setAttribute("role", "group");
+    tip.setAttribute("aria-label", term.term);
+    trigger.removeAttribute("aria-describedby");
+    trigger.setAttribute("aria-controls", tip.id);
+  } else {
+    tip.setAttribute("role", "tooltip");
+  }
   // Header line names the term. When a glossary page exists it is the link, so the link text is
   // the term itself rather than a repeated "Learn more" (WCAG 2.4.4, and better for anyone scanning links).
   const head = document.createElement(glossaryHref ? "a" : "strong");
