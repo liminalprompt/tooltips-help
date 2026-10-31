@@ -1,6 +1,6 @@
 import type { ClientBundle, Decision } from "./types.js";
 import { initSession, getSession } from "./session.js";
-import { scanAndWrap } from "./scan.js";
+import { scanAndWrap, pageExcluded } from "./scan.js";
 import { attachTooltip, BASE_CSS } from "./tooltip.js";
 import { mountHelp } from "./help.js";
 
@@ -21,6 +21,9 @@ import { mountHelp } from "./help.js";
 
   initSession();
   const style = document.createElement("style");
+  // Strict Content Security Policy: reuse the nonce the page gave our script tag, if any.
+  const nonce = script?.nonce || script?.getAttribute("nonce");
+  if (nonce) style.setAttribute("nonce", nonce);
   style.textContent = BASE_CSS;
   document.head.append(style);
 
@@ -34,6 +37,9 @@ import { mountHelp } from "./help.js";
   } catch (e) {
     return console.warn("[tooltips-help] bundle fetch failed", e);
   }
+
+  // Site-wide exclusions (cart, checkout, account) and pages with payment or password fields.
+  if (pageExcluded(bundle)) return;
 
   const root = document.querySelector("main") ?? document.body;
   const triggers = scanAndWrap(root, bundle);

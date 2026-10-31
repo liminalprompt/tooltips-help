@@ -89,6 +89,9 @@ export interface Bundle {
   perPageCap: number;
   /** Site default for how many mentions per page get a tooltip. */
   mentions: "first" | "all";
+  /** Site-wide paths where no tooltip appears, and whether pages with payment or password fields are skipped. */
+  excludePaths?: string[];
+  skipSensitivePages?: boolean;
   glossaryBase?: string;
   help?: { basePath: string; contactUrl?: string; title: string };
   agents?: { summary?: string; signals: { search: string; aiInput: string; aiTrain: string } };

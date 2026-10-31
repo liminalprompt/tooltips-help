@@ -7,5 +7,3 @@ dist/
 /.tooltips-help/
 /tooltips-help.config.json
 /wrangler.toml
-# Generated from @shopify/polaris-tokens by `pnpm build` in packages/ui
-packages/ui/public/polaris.css

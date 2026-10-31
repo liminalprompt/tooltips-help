@@ -1,4 +1,4 @@
-// Review UI. Reads and writes .tooltips-help/*.json through the CLI's local API.
+// Admin UI. Reads and writes state through the local CLI API or the Worker's /api.
 const api = {
   get: (k) => fetch(`/api/state/${k}`).then((r) => r.json()),
   put: (k, v) => fetch(k === "config" ? "/api/config" : `/api/state/${k}`, { method: "PUT", body: JSON.stringify(v) }),
@@ -7,8 +7,9 @@ const api = {
 const $ = (s) => document.querySelector(s);
 const status = (m) => ($("#status").textContent = m);
 const MAX = 160;
+const DEFAULT_EXCLUDES = ["/cart", "/checkout*", "/checkouts/*", "/account/*", "/my-account/*", "/login", "/wp-admin/*"];
 
-let state = { terms: [], faqs: [], size: null, config: null };
+let state = { terms: [], faqs: [], size: null, config: null, status: null, filter: "all", selected: null };
 
 async function load() {
   [state.terms, state.faqs, state.size, state.config, state.status] = await Promise.all([
@@ -16,46 +17,94 @@ async function load() {
     fetch("/api/status").then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   state.terms ??= []; state.faqs ??= [];
-  if (state.status?.mode === "worker") {
-    $("#nav-setup").hidden = false;
+  const worker = state.status?.mode === "worker";
+  if (worker) {
+    $("#setup-steps").hidden = false;
     renderSetup();
-    if (!state.terms.length) showPage("#setup");
     if (state.status.auth === "cookie") {
       const lo = $("#btn-logout"); lo.hidden = false;
       lo.onclick = async () => { await fetch("/api/auth/logout", { method: "POST" }); location.replace("/admin/"); };
     }
+    const top = $("#btn-publish-top"); top.hidden = false; top.onclick = publishNow;
   }
-  renderSize(); renderTerms(); renderFaqs(); renderProfiles(); renderPrompts(); renderPersonalize(); renderMentionsDefault();
+  renderOverview(); renderSize(); renderTerms(); renderFaqs(); renderProfiles(); renderPrompts(); renderPersonalize(); renderMentionsDefault(); renderNever();
   if (window.renderDeck) window.renderDeck();
   updateStatus();
+  const start = location.hash && document.getElementById(location.hash.slice(1)) ? location.hash : worker && !state.terms.length ? "#setup" : "#overview";
+  showPage(start);
 }
 
-function updateStatus() {
+function counts() {
   const kept = state.terms.filter((t) => t.approved).length;
+  const unreviewed = state.terms.filter((t) => !t.reviewed).length;
   const faqs = state.faqs.filter((f) => f.approved).length;
-  status(`${kept} of ${state.terms.length} words kept · ${faqs} questions`);
+  return { kept, unreviewed, faqs, skipped: state.terms.filter((t) => t.reviewed && !t.approved).length };
+}
+function updateStatus() {
+  const c = counts();
+  status(`${c.kept} of ${state.terms.length} kept · ${c.faqs} questions`);
+  $("#nav-dot").hidden = !c.unreviewed;
+  const top = $("#btn-publish-top");
+  if (!top.hidden) { top.disabled = !c.kept; top.textContent = c.kept ? `Publish ${c.kept} words` : "Publish"; }
+  renderOverview();
 }
 
-// Topic colors: a stable hue per topic so grouping reads at a glance.
-const topicClass = (() => {
-  const seen = new Map();
-  return (topic) => {
-    if (!topic) return "neutral";
-    if (!seen.has(topic)) seen.set(topic, `t${seen.size % 8}`);
-    return seen.get(topic);
-  };
-})();
-
-// Nav
+// Nav. Sub-pages (size, personalize, prompts) light up Install.
+const PARENT = { "#size": "#setup", "#personalize": "#setup", "#prompts": "#setup" };
 function showPage(hash) {
-  document.querySelectorAll("nav a").forEach((x) => x.classList.toggle("on", x.getAttribute("href") === hash));
+  if (!document.getElementById(hash.slice(1))) hash = "#overview";
+  const navHash = PARENT[hash] || hash;
+  document.querySelectorAll(".top nav a").forEach((x) => x.classList.toggle("on", x.getAttribute("href") === navHash));
   document.querySelectorAll(".page").forEach((p) => (p.hidden = "#" + p.id !== hash));
   if (hash === "#stats") renderStats();
+  if (hash === "#deck" && window.growDef) requestAnimationFrame(window.growDef);
+  currentHash = hash;
+  if (location.hash !== hash) history.replaceState(null, "", hash);
   window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.scrollTo(0, 0));
+  setTimeout(() => window.scrollTo(0, 0), 0);
 }
-document.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showPage(a.getAttribute("href")); }));
+addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0));
+addEventListener("hashchange", () => { if (location.hash !== currentHash) showPage(location.hash || "#overview"); });
+let currentHash = "";
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.getAttribute("href") === "#") return;
+  e.preventDefault(); showPage(a.getAttribute("href"));
+});
 
-// Setup (hosted admin only)
+// Overview: one sentence about what to do next, then the numbers that matter.
+function renderOverview() {
+  const c = counts();
+  const st = state.status;
+  const worker = st?.mode === "worker";
+  const site = st?.site?.url || state.config?.site?.url;
+  const host = (() => { try { return new URL(site).hostname; } catch { return site || ""; } })();
+  $("#ov-date").textContent = [new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }), host, worker && st.counts.published ? "published" : worker ? "not published yet" : null].filter(Boolean).join(" · ");
+  const parts = [];
+  if (!state.terms.length) parts.push(worker ? `Nothing to review yet. <a href="#setup">Crawl your site</a> to start.` : `Nothing to review yet. Run <code>tooltips-help crawl</code> and <code>generate</code>.`);
+  else if (c.unreviewed) parts.push(`<a href="#deck">${c.unreviewed} ${c.unreviewed === 1 ? "word is" : "words are"}</a> waiting for review.`);
+  else parts.push(`Every word is reviewed. <a href="#all">${c.kept} kept</a>, ${c.skipped} skipped.`);
+  if (state.faqs.length) parts.push(`<a href="#faqs">${c.faqs} question${c.faqs === 1 ? "" : "s"}</a> ${c.faqs === 1 ? "is" : "are"} included.`);
+  $("#ov-lede").innerHTML = parts.join(" ");
+  const actions = [];
+  if (c.unreviewed) actions.push(`<a class="btn ink" href="#deck">Start reviewing</a>`);
+  if (c.kept && worker) actions.push(`<button class="btn ${c.unreviewed ? "" : "ink"}" onclick="publishNow()">Publish ${c.kept} words</button>`);
+  if (st?.helpUrl && st.counts?.published) actions.push(`<a class="btn quiet" href="${st.helpUrl}" target="_blank" rel="noopener">Open the help center</a>`);
+  $("#ov-actions").innerHTML = actions.join("");
+  const stat = (k, v, d, small) => `<div class="stat"><h3>${k}</h3><div class="v ${small ? "small" : ""}">${v}</div><div class="d">${d}</div></div>`;
+  const pagesCrawled = st?.counts?.pages ?? state.size?.pages ?? 0;
+  const glossary = state.terms.filter((t) => t.approved && t.glossaryPage).length;
+  $("#ov-stats").innerHTML = [
+    stat("Words kept", c.kept, `${glossary} with their own page`),
+    stat("Questions", c.faqs, `of ${state.faqs.length} found`),
+    stat("Pages read", pagesCrawled, state.size ? `${state.size.candidates} words found` : "from the last crawl"),
+    worker ? stat("Install", st.install ? (st.install.ok ? "Found" : "Missing") : "Unchecked", st.install ? st.install.reason : `<a href="#setup">Check my site</a>`, true)
+           : stat("Mode", "Local", "<code>tooltips-help review</code>", true),
+  ].join("");
+}
+
+// Setup steps (hosted admin only)
 let pollTimer;
 async function renderSetup() {
   const st = state.status;
@@ -63,12 +112,12 @@ async function renderSetup() {
   const set = (el, cls, stateText, note) => { el.classList.toggle("done", cls === "done"); el.querySelector("[data-state]").textContent = stateText || ""; if (note != null) el.querySelector("[data-note]").textContent = note; };
 
   $("#site-url").value = st.site?.url ?? "";
-  set(site, st.site ? "done" : "", st.site ? "Saved" : "", st.site ? `We'll read up to ${st.site.maxPages} pages.` : "");
+  set(site, st.site ? "done" : "", st.site ? "saved" : "", st.site ? `We read up to ${st.site.maxPages} pages, and recrawl for new words.` : "");
   $("#site-form").onsubmit = async (e) => {
     e.preventDefault();
     const r = await fetch("/api/site", { method: "POST", body: JSON.stringify({ url: $("#site-url").value }) }).then((r) => r.json());
     if (r.error) return set(site, "", "", r.error);
-    await refreshStatus(); renderSetup();
+    await refreshStatus(); renderSetup(); renderOverview();
   };
 
   const j = st.jobs || {};
@@ -78,8 +127,7 @@ async function renderSetup() {
   const active = genJob?.status === "running" ? genJob : crawlJob?.status === "running" ? crawlJob : null;
   bar.hidden = !active;
   if (active && active.total) bar.querySelector("[data-bar]").style.width = `${Math.round(((active.done ?? 0) / active.total) * 100)}%`;
-  const crawlState = st.counts.terms ? "done" : "";
-  set(crawl, crawlState,
+  set(crawl, st.counts.terms ? "done" : "",
     st.counts.terms ? `${st.counts.terms} words, ${st.counts.faqs} questions` : st.counts.pages ? `${st.counts.pages} pages read` : "",
     active ? active.message : genJob?.status === "error" ? `Generation failed: ${genJob.message}` : crawlJob?.status === "error" ? `Crawl failed: ${crawlJob.message}` : crawlJob?.status === "done" && !st.counts.terms ? `${crawlJob.message}. Now generate the cards.` : genJob?.status === "done" ? `${genJob.message}. Go to Review.` : "");
   $("#btn-crawl").disabled = !st.site || busy;
@@ -88,25 +136,27 @@ async function renderSetup() {
   $("#btn-crawl").onclick = async () => { const r = await fetch("/api/crawl", { method: "POST" }).then((r) => r.json()); if (r.error) set(crawl, "", "", r.error); else startPolling(); };
   $("#btn-generate").onclick = async () => { const r = await fetch("/api/generate", { method: "POST", body: JSON.stringify({ quality: $("#opt-quality").checked }) }).then((r) => r.json()); if (r.error) set(crawl, "", "", r.error); else startPolling(); };
 
-  const kept = state.terms.filter((t) => t.approved).length;
-  set(pub, st.counts.published ? "done" : "", st.counts.published ? "Live" : "", pubJob?.status === "error" ? pubJob.message : pubJob?.status === "done" ? pubJob.message : kept ? `${kept} words ready to publish.` : "");
+  const kept = counts().kept;
+  set(pub, st.counts.published ? "done" : "", st.counts.published ? "live" : "", pubJob?.status === "error" ? pubJob.message : pubJob?.status === "done" ? pubJob.message : kept ? `${kept} words ready to publish.` : "");
   $("#btn-publish").disabled = !kept;
-  $("#btn-publish").onclick = async () => {
-    set(pub, "", "Publishing…", "");
-    const r = await fetch("/api/publish", { method: "POST" }).then((r) => r.json());
-    await refreshStatus(); renderSetup();
-    if (r.error) set(pub, "", "", r.error);
-  };
+  $("#btn-publish").onclick = publishNow;
   $("#snippet-box").hidden = !st.counts.published;
+  $("#snippet").textContent = st.snippet;
+  $("#btn-copy").onclick = () => navigator.clipboard?.writeText(st.snippet).then(() => status("Copied."));
+  renderInstallCheck(st.install);
+  $("#btn-check-install").onclick = async () => {
+    $("#install-check").innerHTML = `<p class="mono dim">Checking…</p>`;
+    const r = await fetch("/api/check-install", { method: "POST" }).then((r) => r.json());
+    renderInstallCheck(r); await refreshStatus(); renderOverview();
+  };
+  $("#links").innerHTML = [st.helpUrl && `<a href="${st.helpUrl}" target="_blank" rel="noopener">help center</a>`, st.glossaryUrl && `<a href="${st.glossaryUrl}" target="_blank" rel="noopener">glossary</a>`].filter(Boolean).join(" · ");
 
-  // Step 4: machine-readable publishing
   const ag = st.agents;
   const agStep = $("#step-agents");
   agStep.hidden = !ag;
   if (ag) {
-    set(agStep, st.counts.published ? "done" : "", st.counts.published ? "Published" : "After publish", "");
     $("#agent-links").innerHTML = st.counts.published
-      ? `<a href="${ag.llms}" target="_blank">llms.txt</a> · <a href="${ag.llmsFull}" target="_blank">llms-full.txt</a> · <a href="${ag.feed}" target="_blank">glossary.json</a> · Markdown versions of every help and glossary page`
+      ? `<a href="${ag.llms}" target="_blank" rel="noopener">llms.txt</a> · <a href="${ag.llmsFull}" target="_blank" rel="noopener">llms-full.txt</a> · <a href="${ag.feed}" target="_blank" rel="noopener">glossary.json</a> · Markdown twins of every page`
       : "Files appear here after your first publish.";
     const host = ag.llms.replace(/^https?:\/\//, "").replace(/\/llms\.txt$/, "");
     $("#htaccess").textContent = `RewriteEngine On\nRewriteRule ^llms(-full)?\\.txt$ https://${host}/llms$1.txt [R=302,L]`;
@@ -123,12 +173,23 @@ async function renderSetup() {
       $("#llms-check").textContent = "Checking…";
       const r = await fetch("/api/check-llms", { method: "POST" }).then((r) => r.json());
       $("#llms-check").textContent = r.reason;
-      if (r.ok) set(agStep, "done", "Live on your domain", "");
     };
   }
-  $("#snippet").textContent = st.snippet;
-  $("#links").innerHTML = [st.helpUrl && `<a href="${st.helpUrl}" target="_blank">Help center</a>`, st.glossaryUrl && `<a href="${st.glossaryUrl}" target="_blank">Glossary</a>`].filter(Boolean).join(" · ");
   if (busy) startPolling(); else clearInterval(pollTimer);
+}
+function renderInstallCheck(r) {
+  const el = $("#install-check");
+  if (!r) return (el.innerHTML = "");
+  const when = r.checkedAt ? ` · ${new Date(r.checkedAt).toLocaleString()}` : "";
+  el.innerHTML = `<p class="mono dim" style="margin-bottom:4px">Checked${when}</p><div class="check"><span class="${r.ok ? "ok" : "warn"}" aria-hidden="true"></span><span>${esc(r.reason)}</span><span class="mono dim">${r.ok ? "ok" : ""}</span></div>`;
+}
+async function publishNow() {
+  const pub = $("#step-publish");
+  status("Publishing…");
+  const r = await fetch("/api/publish", { method: "POST" }).then((r) => r.json());
+  await refreshStatus(); renderSetup(); renderOverview();
+  status(r.error ? r.error : "Published.");
+  if (r.error && pub) pub.querySelector("[data-note]").textContent = r.error;
 }
 async function refreshStatus() { state.status = await fetch("/api/status").then((r) => r.json()); }
 function startPolling() {
@@ -142,16 +203,42 @@ function startPolling() {
   }, 3000);
 }
 
+// Never show on: site-wide path exclusions and the sensitive-page guard.
+function renderNever() {
+  const list = $("#never-list"), note = $("#never-note"), sens = $("#never-sensitive");
+  if (!state.config) { list.innerHTML = ""; note.textContent = "No config file yet."; return; }
+  const p = state.config.placement ?? {};
+  const paths = p.excludePaths ?? DEFAULT_EXCLUDES;
+  list.innerHTML = paths.map((x, i) => `<span class="tag" role="listitem">${esc(x)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(x)}">×</button></span>`).join("") || `<span class="mono dim">None. Tooltips may appear on every path.</span>`;
+  sens.checked = p.skipSensitivePages !== false;
+  const save = (next) => {
+    state.config.placement = { excludePaths: paths, skipSensitivePages: sens.checked, ...next };
+    api.put("config", state.config).then(() => { note.textContent = state.status?.mode === "worker" ? "Saved. Publish to apply." : "Saved. Run build and deploy to apply."; renderNever(); });
+  };
+  list.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => save({ excludePaths: paths.filter((_, i) => i !== Number(b.dataset.rm)) })));
+  $("#never-form").onsubmit = (e) => {
+    e.preventDefault();
+    const inp = $("#never-input");
+    let v = inp.value.trim();
+    if (!v) return;
+    if (!v.startsWith("/")) v = "/" + v;
+    inp.value = "";
+    if (paths.includes(v)) return;
+    save({ excludePaths: [...paths, v] });
+  };
+  sens.onchange = () => save({});
+}
+
 function renderSize() {
   const s = state.size;
   const table = $("#size-table");
   if (!s) {
-    table.innerHTML = "<tr><td>No crawl yet. Run <code>tooltips-help crawl</code>, then <code>tooltips-help generate</code>.</td></tr>";
+    table.innerHTML = "<tr><td>No crawl yet.</td><td></td></tr>";
     $("#size-apply").disabled = true;
     return;
   }
   const slider = $("#size-slider"), out = $("#size-out"), note = $("#size-note");
-  const kept = state.terms.filter((t) => t.approved).length;
+  const kept = counts().kept;
   slider.max = Math.max(s.candidates, 10);
   slider.value = kept || s.suggested;
   out.textContent = slider.value;
@@ -165,7 +252,7 @@ function renderSize() {
       ["On 3 or more pages", s.candidatesOnThreePlusPages],
       ["Suggested", s.suggested],
       ["Kept now", kept],
-      ["Coverage at this target", cov + "% of pages get a tooltip"],
+      ["Coverage at this target", cov + "% of pages"],
     ].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
     note.textContent = n === kept ? "" : `Applying keeps the ${n} strongest words and skips the rest.`;
   };
@@ -190,52 +277,90 @@ function includeToggle(on, label) {
   return `<button class="toggle ${on ? "on" : ""}" aria-pressed="${on}"><span class="dot" aria-hidden="true"></span>${on ? "Included" : "Excluded"}${label ? ` · ${label}` : ""}</button>`;
 }
 
+// Words: a table with a filter, and a drawer to edit the selected word.
+const FILTERS = [["all", "All"], ["kept", "Kept"], ["new", "Unreviewed"], ["skipped", "Skipped"], ["stale", "Needs rewrite"]];
+const termStatus = (t) => (!t.reviewed ? "new" : t.approved ? "kept" : "skipped");
 function renderTerms() {
   const q = ($("#term-filter").value || "").toLowerCase();
   const list = $("#term-list");
-  list.innerHTML = "";
-  const shown = state.terms.filter((t) => t.term.toLowerCase().includes(q));
+  const tally = { all: state.terms.length, kept: 0, new: 0, skipped: 0, stale: 0 };
+  for (const t of state.terms) { tally[termStatus(t)]++; if (t.variantsStale) tally.stale++; }
+  $("#all-counts").textContent = `${tally.kept} kept · ${tally.new} unreviewed · ${tally.skipped} skipped · A to Z`;
+  $("#all-chips").innerHTML = FILTERS.filter(([k]) => k === "all" || tally[k]).map(([k, label]) => `<button class="chip ${state.filter === k ? "on" : ""}" data-f="${k}">${label} ${tally[k]}</button>`).join("");
+  $("#all-chips").querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { state.filter = b.dataset.f; renderTerms(); }));
+  const shown = state.terms
+    .filter((t) => t.term.toLowerCase().includes(q) || (t.aliases || []).some((a) => a.toLowerCase().includes(q)))
+    .filter((t) => state.filter === "all" || (state.filter === "stale" ? t.variantsStale : termStatus(t) === state.filter))
+    .sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: "base" }));
   if (!shown.length) {
-    list.innerHTML = `<p class="muted" style="margin-top:16px">${state.terms.length ? "No words match that filter." : "No words yet. Run <code>tooltips-help generate</code>."}</p>`;
+    list.innerHTML = `<p class="dim" style="margin-top:16px">${state.terms.length ? "No words match." : "No words yet."}</p>`;
+    $("#term-drawer").hidden = true;
     return;
   }
-  for (const t of shown) {
-    const card = document.createElement("div");
-    card.className = "card" + (t.approved ? "" : " off");
-    card.innerHTML = `
-      <div class="row">
-        <span class="score">${t.score.toFixed(2)}</span>
-        <strong class="grow">${esc(t.term)}</strong>
-        <span class="tag neutral">${t.stats.pagesSeen} page${t.stats.pagesSeen === 1 ? "" : "s"}</span>
-        ${includeToggle(t.approved)}
-      </div>
-      <textarea data-def aria-label="Definition for ${esc(t.term)}">${esc(t.definition)}</textarea>
-      <div class="variants">${t.variants.map((v, i) => `
-        <div class="variant">
-          <span class="f">${v.framing}</span>
-          <div><textarea data-v="${i}" aria-label="${v.framing} framing">${esc(v.text)}</textarea><span class="chars ${v.text.length > MAX ? "over" : ""}">${v.text.length}/${MAX}${v.text.length > MAX ? " · too long, will be cut" : ""}</span></div>
-          ${includeToggle(v.approved).replace('class="toggle', `data-vt="${i}" class="toggle`)}
-        </div>`).join("")}
-      </div>`;
-    card.querySelector(".row .toggle").onclick = () => { t.approved = !t.approved; save(); };
-    card.querySelector("[data-def]").onchange = (e) => { t.definition = e.target.value; t.variantsStale = true; save(); };
-    card.querySelectorAll("[data-v]").forEach((ta) => (ta.onchange = (e) => { t.variants[ta.dataset.v].text = e.target.value; save(); }));
-    card.querySelectorAll("[data-vt]").forEach((b) => (b.onclick = () => { const v = t.variants[b.dataset.vt]; v.approved = !v.approved; save(); }));
-    list.append(card);
-  }
-  function save() { api.put("terms", state.terms); renderTerms(); updateStatus(); }
+  const base = state.config?.glossaryPages?.basePath;
+  list.innerHTML = `<table>
+    <thead><tr><th>Word</th><th>Status</th><th>Definition</th><th class="num">Pages</th><th>Own page</th></tr></thead>
+    <tbody>${shown.map((t) => {
+      const s = termStatus(t);
+      return `<tr class="click ${state.selected === t.id ? "sel" : ""} ${s === "skipped" ? "off" : ""}" data-id="${esc(t.id)}" tabindex="0" aria-selected="${state.selected === t.id}">
+        <td class="w">${esc(t.term)}</td>
+        <td><span class="st ${s === "new" ? "new" : ""}">${s === "new" ? "new" : s}${t.variantsStale ? " · rewrite" : ""}</span></td>
+        <td class="def">${esc(t.definition)}</td>
+        <td class="num">${t.stats.pagesSeen}</td>
+        <td class="mono dim">${t.glossaryPage && base ? `${esc(base)}/${slugify(t.term)}` : "–"}</td>
+      </tr>`; }).join("")}</tbody></table>`;
+  list.querySelectorAll("tr[data-id]").forEach((tr) => {
+    const open = () => { state.selected = tr.dataset.id; renderTerms(); };
+    tr.onclick = open;
+    tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+  });
+  renderDrawer();
 }
 $("#term-filter").oninput = renderTerms;
+function slugify(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""); }
+
+function renderDrawer() {
+  const d = $("#term-drawer");
+  const t = state.terms.find((x) => x.id === state.selected);
+  if (!t) { d.hidden = true; return; }
+  d.hidden = false;
+  const s = termStatus(t);
+  d.innerHTML = `
+    <div class="title"><h2>${esc(t.term)}</h2><span class="st ${s === "new" ? "new" : ""}">${s}</span></div>
+    <p class="mono dim" style="margin:4px 0 14px">${(t.aliases || []).length ? `also matches: ${t.aliases.map(esc).join(", ")}` : "no other spellings"} · ${t.stats.pagesSeen} page${t.stats.pagesSeen === 1 ? "" : "s"}</p>
+    <section><h3>Definition</h3><textarea class="plain" rows="3" data-def aria-label="Definition for ${esc(t.term)}">${esc(t.definition)}</textarea>${t.variantsStale ? `<p class="mono dim" style="margin-top:8px">Edited since the framings were written. Run generate again to refresh them.</p>` : ""}</section>
+    <section><h3>Framings</h3>${(t.variants || []).map((v, i) => `
+      <div class="frame ${v.approved ? "" : "off"}"><div class="fhead"><b>${esc(v.framing)}</b><label class="check" style="padding:0;font-size:12px"><input type="checkbox" data-vt="${i}" ${v.approved ? "checked" : ""}>included</label></div>
+      <textarea class="plain" rows="2" data-v="${i}" aria-label="${esc(v.framing)} framing">${esc(v.text)}</textarea>
+      <span class="chars ${v.text.length > MAX ? "over" : ""}">${v.text.length} / ${MAX}${v.text.length > MAX ? " · too long, will be cut" : ""}</span></div>`).join("")}</section>
+    <section><label class="check"><input type="checkbox" data-gp ${t.glossaryPage ? "checked" : ""}>Own glossary page</label></section>
+    <section class="row">
+      ${t.approved ? `<button class="btn quiet" data-skip>Skip this word</button>` : `<button class="btn ink" data-keep>Keep this word</button>`}
+      <button class="btn quiet" data-close>Close</button>
+      <span class="mono dim" style="margin-left:auto">saves as you type</span>
+    </section>`;
+  const save = (redraw) => { api.put("terms", state.terms); updateStatus(); if (redraw) renderTerms(); if (window.renderDeck) window.renderDeck(); };
+  d.querySelector("[data-def]").onchange = (e) => { t.definition = e.target.value; t.variantsStale = true; save(true); };
+  d.querySelectorAll("[data-v]").forEach((ta) => (ta.onchange = (e) => { t.variants[ta.dataset.v].text = e.target.value; save(true); }));
+  d.querySelectorAll("[data-vt]").forEach((cb) => (cb.onchange = () => { t.variants[cb.dataset.vt].approved = cb.checked; save(true); }));
+  d.querySelector("[data-gp]").onchange = (e) => { t.glossaryPage = e.target.checked; save(true); };
+  const keep = d.querySelector("[data-keep]"), skip = d.querySelector("[data-skip]");
+  if (keep) keep.onclick = () => { t.approved = true; t.reviewed = true; save(true); };
+  if (skip) skip.onclick = () => { t.approved = false; t.reviewed = true; save(true); };
+  d.querySelector("[data-close]").onclick = () => { state.selected = null; renderTerms(); };
+}
+// Called from the deck: open a word in the Words drawer.
+window.openWord = (id) => { state.selected = id; state.filter = "all"; $("#term-filter").value = ""; renderTerms(); showPage("#all"); };
 
 function renderFaqs() {
   const list = $("#faq-list");
-  if (!state.faqs.length) return (list.innerHTML = `<p class="muted">No questions yet. Run <code>tooltips-help generate</code>.</p>`);
+  if (!state.faqs.length) return (list.innerHTML = `<p class="dim" style="padding-top:16px">No questions yet.</p>`);
   list.innerHTML = state.faqs.map((f, i) => `
     <div class="rowitem ${f.approved ? "" : "off"}">
       <div class="q">${esc(f.question)}</div>
-      <div class="meta">${f.topic ? `<span class="tag ${topicClass(f.topic)}">${esc(f.topic)}</span>` : ""}<span data-i="${i}">${includeToggle(f.approved)}</span></div>
+      <div class="meta">${f.topic ? `<span>${esc(f.topic)}</span>` : ""}<span data-i="${i}">${includeToggle(f.approved)}</span></div>
       <p>${esc(f.answer)}</p>
-      ${f.sourceUrls?.length ? `<span class="src">From ${f.sourceUrls.map(esc).join(", ")}</span>` : ""}
+      ${f.sourceUrls?.length ? `<span class="src">from ${f.sourceUrls.map(esc).join(", ")}</span>` : ""}
     </div>`).join("");
   list.querySelectorAll("[data-i] .toggle").forEach((b) => (b.onclick = () => { const f = state.faqs[b.parentElement.dataset.i]; f.approved = !f.approved; api.put("faqs", state.faqs); renderFaqs(); updateStatus(); }));
 }
@@ -246,8 +371,9 @@ function renderPersonalize() {
   en.checked = !!p.enabled; ab.checked = !!p.abTest; ab.disabled = !p.enabled;
   const describe = () => {
     note.textContent = !en.checked ? "Off. Every visitor gets the plain definition."
-      : ab.checked ? "A/B mode. Each visitor gets one random approved framing. Compare in Stats after a week or two."
+      : ab.checked ? "A/B mode. Each visitor gets one random approved framing. Compare in Insights after a week or two."
       : "On. Profiles decide how much personalization each visitor gets (see advanced).";
+    $("#pers-state").textContent = !en.checked ? "off" : ab.checked ? "A/B" : "on";
   };
   describe();
   const save = () => {
@@ -256,14 +382,14 @@ function renderPersonalize() {
     ab.disabled = !en.checked;
     if (!en.checked) ab.checked = false;
     describe();
-    api.put("config", state.config).then(() => (note.textContent += " Saved. Run build and deploy to apply."));
+    api.put("config", state.config).then(() => (note.textContent += " Saved. Publish to apply."));
   };
   en.onchange = save; ab.onchange = save;
 }
 
 async function renderStats() {
   const el = $("#stats-body");
-  el.innerHTML = `<p class="muted">Loading…</p>`;
+  el.innerHTML = `<p class="mono dim">Loading…</p>`;
   let s;
   try { s = await fetch("/api/stats?days=30").then((r) => r.json()); } catch { s = { error: "fetch failed" }; }
   if (s.error) {
@@ -280,16 +406,14 @@ async function renderStats() {
   const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "–");
   const dwell = (ms) => (ms ? Math.round(ms / 100) / 10 + "s" : "–");
   if (!s.byTerm.length) return (el.innerHTML = `<div class="notice ok">Connected, but no hovers recorded in the last ${s.days} days. Once the script is on your site, numbers appear here within a few minutes.</div>`);
-  el.innerHTML = `<div class="stats">
-    <h3>Most hovered words</h3>
-    <table><tr><th>Word</th><th>Shows</th><th>Click to glossary</th><th>Avg dwell</th></tr>
-    ${s.byTerm.slice(0, 20).map((r) => `<tr><td>${esc(name(r.term))}</td><td>${Math.round(r.shows)}</td><td>${pct(r.clicks, r.shows)}</td><td>${dwell(r.avg_dwell_ms)}</td></tr>`).join("")}
-    </table>
-    ${s.byFraming.length ? `<h3>Framing comparison</h3><table><tr><th>Word</th><th>Framing</th><th>Shows</th><th>Click</th></tr>
-    ${s.byFraming.slice(0, 40).map((r) => `<tr><td>${esc(name(r.term))}</td><td>${esc(r.framing)}</td><td>${Math.round(r.shows)}</td><td>${pct(r.clicks, r.shows)}</td></tr>`).join("")}</table>` : `<p class="muted" style="margin-top:24px">Turn on A/B or personalization to compare framings.</p>`}
-    ${s.misses?.length ? `<h3>Searches with no answer</h3><p class="muted">Your next questions to add.</p><table>${s.misses.slice(0, 20).map((r) => `<tr><td>${esc(r.query)}</td><td>${Math.round(r.count)}</td></tr>`).join("")}</table>` : ""}
-    <h3>Pages</h3>
-    <table>${s.byPage.slice(0, 15).map((r) => `<tr><td>${esc(r.path)}</td><td>${Math.round(r.shows)}</td></tr>`).join("")}</table>
+  const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i === 0 ? "w" : "num"}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  el.innerHTML = `<div class="two" style="margin-top:0">
+    <section><div class="sec-head"><h2>Most opened</h2></div>${table(["Word", "Opens", "To glossary", "Dwell"], s.byTerm.slice(0, 20).map((r) => [esc(name(r.term)), Math.round(r.shows), pct(r.clicks, r.shows), dwell(r.avg_dwell_ms)]))}</section>
+    <section><div class="sec-head"><h2>Unanswered searches</h2><span class="mono dim">your next questions</span></div>${s.misses?.length ? table(["Typed into the help center", "Times"], s.misses.slice(0, 20).map((r) => [`“${esc(r.query)}”`, Math.round(r.count)])) : `<p class="dim">None in this period.</p>`}</section>
+  </div>
+  <div class="two">
+    <section><div class="sec-head"><h2>Framings</h2></div>${s.byFraming.length ? table(["Word", "Framing", "Opens", "Click"], s.byFraming.slice(0, 40).map((r) => [esc(name(r.term)), esc(r.framing), Math.round(r.shows), pct(r.clicks, r.shows)])) : `<p class="dim">Turn on A/B or personalization to compare framings.</p>`}</section>
+    <section><div class="sec-head"><h2>Pages</h2></div>${table(["Path", "Opens"], s.byPage.slice(0, 15).map((r) => [esc(r.path), Math.round(r.shows)]))}</section>
   </div>`;
 }
 
@@ -298,9 +422,9 @@ function renderProfiles() {
   $("#profile-list").innerHTML = profiles.map((p) => `
     <div class="rowitem">
       <div class="q">${esc(p.label)}</div>
-      <div class="meta"><span class="tag neutral">level ${p.personalizationLevel}</span>${p.preferredFraming ? `<span class="tag">${p.preferredFraming}</span>` : ""}</div>
+      <div class="meta"><span>level ${p.personalizationLevel}</span>${p.preferredFraming ? `<span>${esc(p.preferredFraming)}</span>` : ""}</div>
       <p class="src">${esc(JSON.stringify(p.rules))}</p>
-    </div>`).join("") || `<p class="muted">No profiles in config. Edit tooltips-help.config.json.</p>`;
+    </div>`).join("") || `<p class="dim">No profiles in config. Edit tooltips-help.config.json.</p>`;
 }
 
 function renderPrompts() {

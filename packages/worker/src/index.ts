@@ -67,6 +67,8 @@ export default {
       const client = {
         perPageCap: b.perPageCap,
         mentions: b.mentions ?? "first",
+        excludePaths: b.excludePaths?.length ? b.excludePaths : undefined,
+        skipSensitivePages: b.skipSensitivePages ?? true,
         glossaryBase: b.glossaryBase,
         terms: b.terms.map((t) => ({ id: t.id, term: t.term, aliases: t.aliases, definition: t.definition, score: t.score, slug: t.glossaryPage ? slug(t) : undefined, mentions: t.mentions, excludePaths: t.excludePaths?.length ? t.excludePaths : undefined })),
       };

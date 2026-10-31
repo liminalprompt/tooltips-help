@@ -34,4 +34,4 @@ The prompts instruct the model to use only what the site says and never to refer
 
 ## Dependencies
 
-Runtime: `@floating-ui/dom` in the client; `zod` in core. Admin UI: `@shopify/polaris-tokens` for CSS variables only. CLI: `commander`, `crawlee`, `cheerio`, `picocolors`, plus `wrangler` through `npx`. All MIT or Apache 2.0.
+Runtime: `@floating-ui/dom` in the client; `zod` in core. Admin UI: no dependencies; it loads three Google Fonts families with system fallbacks. CLI: `commander`, `crawlee`, `cheerio`, `picocolors`, plus `wrangler` through `npx`. All MIT or Apache 2.0.

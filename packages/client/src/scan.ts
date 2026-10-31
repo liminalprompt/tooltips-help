@@ -71,7 +71,14 @@ function esc(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function pathMatches(path: string, pattern: string): boolean {
+/** Site-wide guard: true when no tooltip should appear on this page at all. */
+export function pageExcluded(bundle: ClientBundle, path = location.pathname, doc: Document = document): boolean {
+  if ((bundle.excludePaths ?? []).some((p) => pathMatches(path, p))) return true;
+  if (bundle.skipSensitivePages !== false && doc.querySelector('input[type=password],input[autocomplete^="cc-"],input[name*="card" i][name*="number" i]')) return true;
+  return false;
+}
+
+export function pathMatches(path: string, pattern: string): boolean {
   if (!pattern.includes("*")) return path.replace(/\/$/, "") === pattern.replace(/\/$/, "");
   const re = new RegExp("^" + pattern.split("*").map(esc).join(".*") + "$");
   return re.test(path);

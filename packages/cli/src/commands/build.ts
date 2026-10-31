@@ -20,6 +20,8 @@ export async function build() {
     faqs,
     perPageCap: cfg.generation.perPageCap,
     mentions: cfg.generation.mentions,
+    excludePaths: cfg.placement.excludePaths,
+    skipSensitivePages: cfg.placement.skipSensitivePages,
     glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined,
     personalization: cfg.personalization,
     profiles: cfg.profiles,

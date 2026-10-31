@@ -47,6 +47,8 @@ All model ids are Workers AI ids.
 | `glossaryCeiling` | 250 | Upper bound for the suggestion. |
 | `perPageCap` | 6 | Maximum distinct terms wrapped on one page. |
 | `mentions` | `first` | Site default: wrap only the first mention of a term on a page, or `all` of them. Each term can override with its own `mentions`. |
+| `placement.excludePaths` | cart, checkout, account, login, admin paths | Site-wide: no tooltip on a matching path, whatever the word. Exact paths or globs like `/checkout*`. Edited under Install in the admin. |
+| `placement.skipSensitivePages` | `true` | The client stays silent on any page with a password field or a card-number field, whatever the path. |
 | `variantMaxChars` | 160 | Hard cut applied to every framing text. |
 | `useQualityTier` | false | Use `models.copywriteQuality` for framings. |
 

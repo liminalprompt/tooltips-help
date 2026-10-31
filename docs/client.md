@@ -13,9 +13,9 @@ Source: `packages/client/src`. Built with esbuild to one IIFE, about 25 KB minif
 ## What it does on load
 
 1. Reads or creates the session record in `localStorage` key `st:session`: visit count (a new visit after 30 minutes idle), pages this session, first referrer hostname, first `utm_campaign`.
-2. Injects a small stylesheet.
+2. Injects a small stylesheet. If the script tag carries a CSP `nonce`, the stylesheet gets the same nonce, so a strict `style-src` policy accepts it.
 3. If the page has an element with `data-st-help`, enters help-center mode (below).
-4. Fetches `GET <endpoint>/bundle`.
+4. Fetches `GET <endpoint>/bundle`. Stops here, wrapping nothing, when the current path matches a site-wide `excludePaths` entry or, with `skipSensitivePages` on, when the page has a password or card-number field.
 5. Picks terms for this page: terms whose name or alias appears in the page text, sorted by score, capped at `perPageCap`.
 6. Drops terms whose `excludePaths` match the current path (exact, or globs like `/blog/*`). Walks text nodes under `<main>` (or `<body>`) and wraps each picked term's first mention, or every mention when the term or the site default says `all`, in `<span class="st-term" role="button" tabindex="0" aria-expanded="false" aria-describedby="st-tip-<id>">`. It skips text inside `script`, `style`, `a`, `button`, `code`, `pre`, `h1` to `h3`, form controls, labels, and anything under `[data-st-skip]`.
 7. Attaches a tooltip to each wrapped term.

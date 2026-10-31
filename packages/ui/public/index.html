@@ -3,145 +3,199 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Review · tooltips.help</title>
-<link rel="stylesheet" href="polaris.css">
+<title>tooltips.help</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header>
-  <div class="bar">
-    <span class="brand">tooltips.help</span>
+<header class="top">
+  <div class="wrap bar">
+    <a href="#overview" class="brand">tooltips<span class="hl">.help</span></a>
     <nav aria-label="Sections">
-      <a href="#setup" id="nav-setup" hidden>Setup</a>
-      <a href="#deck" class="on">Review</a>
-      <a href="#size">Size</a>
-      <a href="#faqs">FAQs</a>
-      <a href="#personalize">Personalize</a>
-      <a href="#stats">Stats</a>
-      <a href="#all">All terms</a>
-      <a href="#prompts">Prompts</a>
+      <a href="#overview">Overview</a>
+      <a href="#deck">Review<span class="dot" id="nav-dot" hidden role="img" aria-label="words waiting for review"></span></a>
+      <a href="#all">Words</a>
+      <a href="#faqs">Questions</a>
+      <a href="#stats">Insights</a>
+      <a href="#setup">Install</a>
     </nav>
-    <span id="status" class="muted" aria-live="polite">Loading…</span>
-    <button id="btn-logout" class="toggle" hidden style="margin-left:12px">Sign out</button>
+    <span class="spacer"></span>
+    <span id="status" class="mono dim" aria-live="polite"></span>
+    <button id="btn-publish-top" class="btn ink" hidden>Publish</button>
+    <button id="btn-logout" class="btn quiet" hidden>Sign out</button>
   </div>
 </header>
 
-<main>
-  <section id="setup" class="page" hidden>
-    <h1>Set up your site</h1>
-    <p class="muted">Three steps, all inside your Cloudflare account. Nothing leaves it.</p>
-    <ol class="steps">
-      <li class="step" id="step-site">
-        <div class="step-head"><span class="num">1</span><strong>Your site</strong><span class="step-state" data-state></span></div>
-        <form class="row" id="site-form"><input type="url" id="site-url" placeholder="https://example.com" aria-label="Site address" required style="max-width:420px"><button type="submit" class="primary">Save</button></form>
-        <p class="muted step-note" data-note></p>
-      </li>
-      <li class="step" id="step-crawl">
-        <div class="step-head"><span class="num">2</span><strong>Read your pages and write the cards</strong><span class="step-state" data-state></span></div>
-        <div class="row"><button id="btn-crawl">Crawl site</button><button id="btn-generate">Generate cards</button><label class="muted" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="opt-quality"> Better writing model (Workers Paid)</label></div>
-        <div class="progress thin" hidden><div data-bar></div></div>
-        <p class="muted step-note" data-note></p>
-      </li>
-      <li class="step" id="step-publish">
-        <div class="step-head"><span class="num">3</span><strong>Publish</strong><span class="step-state" data-state></span></div>
-        <p class="muted">Review the cards, then publish. Publishing updates the tooltips, glossary pages, help center and search in one go. Republish any time after edits.</p>
-        <div class="row"><button id="btn-publish" class="primary">Publish</button></div>
-        <p class="muted step-note" data-note></p>
-        <div id="snippet-box" hidden>
-          <p style="margin:12px 0 4px"><strong>Add this to your site</strong>, before <code>&lt;/body&gt;</code>:</p>
-          <pre class="snippet"><code id="snippet"></code></pre>
-          <div class="row" style="margin-top:10px">
-            <a class="toggle" id="btn-wp" href="/api/wp-plugin" download>WordPress? Download the plugin</a>
-            <button id="btn-check-install">Check my site</button>
-            <span id="install-check" class="muted"></span>
-          </div>
-          <p class="muted" style="margin-top:8px">The plugin adds the tag for you and points <code>/llms.txt</code> at your published glossary. Upload it under Plugins, Add New, Upload.</p>
-          <p class="muted" id="links"></p>
-        </div>
-      </li>
-      <li class="step" id="step-agents" hidden>
-        <div class="step-head"><span class="num">4</span><strong>Let AI assistants read it</strong><span class="step-state" data-state></span></div>
-        <p class="muted">Your reviewed glossary and answers are also published as plain text that assistants and search engines read directly. Nothing extra runs; these are static files.</p>
-        <p id="agent-links" class="muted"></p>
-        <p style="margin:12px 0 4px"><strong>Put <code>llms.txt</code> at the root of your own domain.</strong> Assistants look there first. Any one of these works:</p>
-        <ul class="muted" style="margin:0 0 8px 18px;padding:0">
-          <li>Domain on Cloudflare: add a redirect rule from <code>/llms.txt</code> to the URL above.</li>
-          <li>WordPress: an "llms.txt" plugin pointed at the URL above, or two lines in <code>.htaccess</code> (shown below).</li>
-          <li>Anything else: copy the file to your site's root after each publish.</li>
-        </ul>
-        <pre class="snippet"><code id="htaccess"></code></pre>
-        <div class="row" style="margin-top:8px"><button id="btn-check-llms">Check my domain</button><span id="llms-check" class="muted"></span></div>
-        <p style="margin:16px 0 4px"><strong>Tell crawlers what they may do</strong> (optional, your choice):</p>
-        <div class="row">
-          <label class="muted">Search <select data-signal="search"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
-          <label class="muted">AI answers <select data-signal="aiInput"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
-          <label class="muted">AI training <select data-signal="aiTrain"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
-        </div>
-        <p class="muted" style="margin:8px 0 4px">Add to your site's <code>robots.txt</code>:</p>
-        <pre class="snippet"><code id="robots"></code></pre>
-      </li>
-    </ol>
+<main class="wrap">
+  <section id="overview" class="page">
+    <p class="mono dim" id="ov-date"></p>
+    <h1 class="ov-lede" id="ov-lede" style="margin-top:14px"></h1>
+    <div class="row" id="ov-actions" style="margin-top:28px"></div>
+    <div class="stats-row" id="ov-stats"></div>
+    <div id="ov-insights"></div>
   </section>
 
-  <section id="deck" class="page">
-    <h1>Review your words</h1>
-    <p class="muted">One card per word your customers might not know. Keep it, skip it, or fix the definition. <span class="kbd-hint">← skip, → keep, ↓ details.</span></p>
-    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Review progress"><div id="progress-bar"></div></div>
-    <span id="progress-text" class="muted"></span>
-    <div class="deck-wrap">
-      <div id="card-stage"></div>
+  <section id="deck" class="page" hidden>
+    <div class="deck-head">
+      <h1 class="serif">Review</h1>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Review progress"><div class="track"><span id="progress-bar"></span></div><span id="progress-text" class="mono dim"></span></div>
+      <span class="spacer"></span>
+      <span class="mono dim kbd-hint">← skip · → keep · E edit</span>
+    </div>
+    <div class="deck">
+      <div id="card-stage" class="stage"></div>
       <aside id="card-side" class="side" aria-label="Details for this word"></aside>
     </div>
   </section>
 
-  <section id="size" class="page" hidden>
-    <h1>How many words</h1>
-    <p class="muted">Suggested from the crawl. Change the target and apply it to re-pick the strongest words. Applying replaces any keep or skip choices you made in Review.</p>
-    <table class="kv" id="size-table"></table>
-    <div class="apply">
-      <label>Target <input type="range" id="size-slider" min="1" max="250" step="1"> <output id="size-out"></output></label>
-      <button id="size-apply">Apply target</button>
-      <span id="size-note" class="muted"></span>
+  <section id="all" class="page" hidden>
+    <header>
+      <h1>Words</h1>
+      <p class="mono dim" id="all-counts"></p>
+    </header>
+    <div class="row" style="margin-bottom:20px;justify-content:space-between">
+      <div class="chips" id="all-chips" role="group" aria-label="Filter by status"></div>
+      <input type="search" id="term-filter" placeholder="Find a word" aria-label="Find a word" style="max-width:260px">
     </div>
-    <p id="size-reasoning" class="muted" style="margin-top:12px"></p>
-    <h3>Mentions per page</h3>
-    <p class="muted">Site-wide default. Each word can override it on its card.</p>
-    <label><select id="mentions-default" aria-label="Default mentions per page"><option value="first">First mention of a word on a page</option><option value="all">Every mention</option></select></label>
+    <div class="words">
+      <div class="list"><div class="scroll" id="term-list"></div></div>
+      <aside id="term-drawer" class="drawer" aria-label="Edit word" hidden></aside>
+    </div>
   </section>
 
   <section id="faqs" class="page" hidden>
-    <h1>Questions customers ask</h1>
-    <p class="muted">Included questions appear in the help center and feed the glossary definitions.</p>
+    <header>
+      <h1>Questions</h1>
+      <p class="lede">Included questions appear in the help center and feed the glossary definitions.</p>
+    </header>
     <div class="rows" id="faq-list"></div>
   </section>
 
-  <section id="personalize" class="page" hidden>
-    <h1>Personalize tooltips</h1>
-    <p class="muted">Off: every visitor sees the plain definition and no model is called. On: a decision model picks one of your approved framings per visitor in about 40 ms, cached per session. Most sites stay inside the Workers AI free tier.</p>
-    <div class="card">
-      <label class="row"><input type="checkbox" id="pers-enabled"> <span class="grow">Personalize tooltips</span></label>
-      <label class="row" style="margin-top:8px"><input type="checkbox" id="pers-ab"> <span class="grow">A/B mode: show each visitor one random approved framing and compare results in Stats. No model involved.</span></label>
-      <p id="pers-note" class="muted" style="margin:12px 0 0"></p>
-    </div>
-    <details><summary class="muted">Per-profile levels (advanced)</summary><div id="profile-list"></div></details>
-  </section>
-
   <section id="stats" class="page" hidden>
-    <h1>What visitors hover</h1>
-    <p class="muted">Last 30 days from your Analytics Engine dataset.</p>
+    <header>
+      <h1>Insights</h1>
+      <p class="mono dim">Last 30 days, from the Analytics Engine dataset in your account.</p>
+    </header>
     <div id="stats-body"></div>
   </section>
 
-  <section id="all" class="page" hidden>
-    <h1>All words</h1>
-    <p class="muted">Every candidate with its five framings. Edit text inline; changes save as you go.</p>
-    <input type="search" id="term-filter" placeholder="Filter by word" aria-label="Filter words">
-    <div id="term-list"></div>
+  <section id="setup" class="page" hidden>
+    <header>
+      <h1>Install</h1>
+      <p class="lede">One script tag on any host. Everything else runs in your Cloudflare account.</p>
+    </header>
+
+    <div id="setup-steps" hidden>
+    <ol class="steps">
+      <li class="step" id="step-site">
+        <span class="stepnum">1</span>
+        <div class="step-head"><strong>Your site</strong><span class="step-state" data-state></span></div>
+        <form class="row" id="site-form" style="margin-top:10px"><input type="url" id="site-url" placeholder="https://example.com" aria-label="Site address" required style="max-width:420px"><button type="submit" class="btn">Save</button></form>
+        <p class="step-note" data-note></p>
+      </li>
+      <li class="step" id="step-crawl">
+        <span class="stepnum">2</span>
+        <div class="step-head"><strong>Read your pages and write the cards</strong><span class="step-state" data-state></span></div>
+        <div class="row" style="margin-top:10px"><button id="btn-crawl" class="btn">Crawl site</button><button id="btn-generate" class="btn">Generate cards</button><label class="check" style="font-size:14px"><input type="checkbox" id="opt-quality">Better writing model <span class="dim">(Workers Paid)</span></label></div>
+        <div class="progress thin" hidden><div class="track"><span data-bar></span></div></div>
+        <p class="step-note" data-note></p>
+      </li>
+      <li class="step" id="step-publish">
+        <span class="stepnum">3</span>
+        <div class="step-head"><strong>Review, then publish</strong><span class="step-state" data-state></span></div>
+        <p class="lede" style="margin-top:6px">Keep or skip each word, then publish. One click updates the tooltips, glossary pages, help center and search together.</p>
+        <div class="row" style="margin-top:12px"><a class="btn" href="#deck">Go to Review</a><button id="btn-publish" class="btn ink">Publish</button></div>
+        <p class="step-note" data-note></p>
+      </li>
+    </ol>
+    </div>
+
+    <section class="setrow" id="snippet-box" hidden>
+      <div><h2>The tag</h2><p class="why">Paste before the closing body tag, or let the WordPress plugin add it.</p></div>
+      <div class="body">
+        <pre><code id="snippet"></code></pre>
+        <div class="row"><button class="btn quiet" id="btn-copy">Copy</button><a class="btn quiet" id="btn-wp" href="/api/wp-plugin" download>WordPress plugin</a><button id="btn-check-install" class="btn">Check my site</button></div>
+        <div id="install-check"></div>
+        <p class="mono dim" id="links"></p>
+      </div>
+    </section>
+
+    <section class="setrow" id="never">
+      <div><h2>Never show on</h2><p class="why">Paths where no tooltip ever appears, whatever the word. Globs allowed.</p></div>
+      <div class="body">
+        <div class="chips" id="never-list" role="list" aria-label="Excluded paths"></div>
+        <form class="row" id="never-form" style="max-width:460px"><input type="text" id="never-input" placeholder="/returns/*" aria-label="Add a path"><button type="submit" class="btn quiet">Add</button></form>
+        <label class="check" style="font-size:14px"><input type="checkbox" id="never-sensitive">Also skip any page with a payment or password field</label>
+        <p class="mono dim" id="never-note"></p>
+      </div>
+    </section>
+
+    <section class="setrow" id="step-agents" hidden>
+      <div><h2>Assistants</h2><p class="why">Your reviewed answers, published as plain text that assistants and search engines read.</p></div>
+      <div class="body">
+        <p class="mono" id="agent-links"></p>
+        <p style="font-size:14px"><strong>Put <code>llms.txt</code> at the root of your own domain.</strong> Assistants look there first. Domain on Cloudflare: a redirect rule from <code>/llms.txt</code> to the URL above. WordPress: an llms.txt plugin, or these two lines in <code>.htaccess</code>. Anything else: copy the file to your root after each publish.</p>
+        <pre><code id="htaccess"></code></pre>
+        <div class="row"><button id="btn-check-llms" class="btn quiet">Check my domain</button><span id="llms-check" class="mono dim"></span></div>
+        <p style="font-size:14px;margin-top:8px"><strong>Tell crawlers what they may do</strong> (optional):</p>
+        <div class="row">
+          <label class="mono dim">Search <select data-signal="search"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
+          <label class="mono dim">AI answers <select data-signal="aiInput"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
+          <label class="mono dim">AI training <select data-signal="aiTrain"><option value="yes">allowed</option><option value="no">not allowed</option><option value="unset">not stated</option></select></label>
+        </div>
+        <p class="mono dim">Add to your site's robots.txt:</p>
+        <pre><code id="robots"></code></pre>
+      </div>
+    </section>
+
+    <section class="setrow">
+      <div><h2>More</h2></div>
+      <div class="links">
+        <a href="#size">How many words to show, and which mentions</a>
+        <a href="#personalize">Personalized framings <span class="mono dim" id="pers-state"></span></a>
+        <a href="#prompts">The prompts that write the cards</a>
+      </div>
+    </section>
+  </section>
+
+  <section id="size" class="page" hidden>
+    <header>
+      <p class="mono dim"><a href="#setup">Install</a> / How many words</p>
+      <h1>How many words</h1>
+      <p class="lede">Suggested from the crawl. Change the target and apply it to re-pick the strongest words. Applying replaces any keep or skip choices you made in Review.</p>
+    </header>
+    <table class="kv" id="size-table" style="max-width:520px"></table>
+    <div class="apply">
+      <label>Target <input type="range" id="size-slider" min="1" max="250" step="1"> <output id="size-out" class="mono"></output></label>
+      <button id="size-apply" class="btn">Apply target</button>
+      <span id="size-note" class="mono dim"></span>
+    </div>
+    <p id="size-reasoning" class="lede" style="margin-top:16px"></p>
+    <h3 style="margin:40px 0 8px">Mentions per page</h3>
+    <p class="lede" style="margin-bottom:10px">Site-wide default. Each word can override it on its card.</p>
+    <select id="mentions-default" aria-label="Default mentions per page"><option value="first">First mention of a word on a page</option><option value="all">Every mention</option></select>
+  </section>
+
+  <section id="personalize" class="page" hidden>
+    <header>
+      <p class="mono dim"><a href="#setup">Install</a> / Personalized framings</p>
+      <h1>Personalized framings</h1>
+      <p class="lede">Off: every visitor sees the plain definition and no model is called. On: a decision model picks one of your approved framings per visitor in about 40 ms, cached per session. Most sites stay inside the Workers AI free tier.</p>
+    </header>
+    <label class="check"><input type="checkbox" id="pers-enabled">Personalize tooltips</label>
+    <label class="check"><input type="checkbox" id="pers-ab">A/B mode: show each visitor one random approved framing and compare results in Insights. No model involved.</label>
+    <p id="pers-note" class="mono dim" style="margin-top:12px"></p>
+    <details style="margin-top:28px"><summary class="dim">Per-profile levels (advanced)</summary><div id="profile-list"></div></details>
   </section>
 
   <section id="prompts" class="page" hidden>
-    <h1>Prompts</h1>
-    <p class="muted">The generation prompts are Markdown files. Edit them in the folder below and run <code>tooltips-help generate</code> again.</p>
+    <header>
+      <p class="mono dim"><a href="#setup">Install</a> / Prompts</p>
+      <h1>Prompts</h1>
+      <p class="lede">The generation prompts are Markdown files. Edit them in the folder below and run <code>tooltips-help generate</code> again.</p>
+    </header>
     <div id="prompt-list"></div>
   </section>
 </main>

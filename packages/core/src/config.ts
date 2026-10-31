@@ -65,6 +65,15 @@ export const ConfigSchema = z.object({
     variantMaxChars: z.number().int().default(160),
     useQualityTier: z.boolean().default(false),
   }).default({}),
+  /**
+   * Where tooltips may appear. excludePaths are site-wide: no tooltip on a matching path,
+   * whatever the word. Globs allowed (`/checkout*`). skipSensitivePages makes the client stay
+   * silent on any page with a payment or password field, whatever the path.
+   */
+  placement: z.object({
+    excludePaths: z.array(z.string()).default(["/cart", "/checkout*", "/checkouts/*", "/account/*", "/my-account/*", "/login", "/wp-admin/*"]),
+    skipSensitivePages: z.boolean().default(true),
+  }).default({}),
   glossaryPages: z.object({
     enabled: z.boolean().default(false),
     basePath: z.string().default("/glossary"),

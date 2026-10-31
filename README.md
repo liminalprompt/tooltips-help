@@ -2,7 +2,7 @@
 
 Crawls a website, proposes a list of terms its visitors may not know plus a set of FAQs, lets the site owner review them one card at a time, and publishes the result as tooltips on the site, static glossary pages, and a help center with search. Runs as a single Cloudflare Worker in the site owner's own account. The site itself can be hosted anywhere.
 
-Docs for developers are in [docs/](docs/). Start with [docs/architecture.md](docs/architecture.md). Crawl your site, generate FAQs and a glossary, review every word, then deploy to **your own Cloudflare account**. No hosted service, no telemetry, no vendor key other than Cloudflare's.
+Landing page: [marketing/site/index.html](marketing/site/index.html). Docs for developers are in [docs/](docs/). Start with [docs/architecture.md](docs/architecture.md). Crawl your site, generate FAQs and a glossary, review every word, then deploy to **your own Cloudflare account**. No hosted service, no telemetry, no vendor key other than Cloudflare's.
 
 - **Rendering:** a 5 KB client over [Floating UI](https://floating-ui.com) with the WAI-ARIA tooltip pattern.
 - **Content:** generated once at setup from a crawl of your pages, using Workers AI models with JSON-schema output. Every term, definition, and variant is reviewed in a local UI before it ships.
@@ -100,9 +100,9 @@ All run on Workers AI under your token. Defaults keep a free-tier account workin
 | Variants | `@cf/openai/gpt-oss-120b` | `--quality` swaps to `@cf/zai-org/glm-5.3` (Workers Paid) |
 | Decide | `@cf/cloudflare/clef-flash` | ~40 ms median, picks only |
 
-## Admin UI design tokens
+## Admin UI design
 
-The review UI's colors, spacing, radii, type weights and motion come from [Shopify Polaris tokens](https://polaris.shopify.com/tokens) (MIT), built for small-business merchants. `packages/ui/scripts/polaris.mjs` copies the light-theme `:root` block into `public/polaris.css` at build time; `app.css` aliases a short list of semantic names (`--keep`, `--skip`, `--warn`, `--accent`, topic hues) onto `--p-*` variables and contains no color literals. Polaris names Inter first in its font stack but this project does not ship the font, so the UI falls back to the system face unless Inter is installed.
+The admin is set like a dictionary page: Newsreader for words and headings, IBM Plex Sans for the interface, IBM Plex Mono for paths and numbers, loaded from Google Fonts with system fallbacks. Ink on white, hairline rules instead of boxes, and one highlighter yellow that marks the same thing it marks on your site: the word that gets help. Every color is a variable at the top of `packages/ui/public/app.css`; there is no build step and no dependency.
 
 ## Customizing the glossary and help pages
 

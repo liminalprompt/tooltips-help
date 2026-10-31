@@ -6,7 +6,7 @@
 packages/core     shared library (TypeScript, built with tsc to dist/)
 packages/worker   Worker (esbuild bundle; wrangler dev for local)
 packages/client   browser script (esbuild)
-packages/ui       static admin UI (no build except copying the Polaris token sheet)
+packages/ui       static admin UI (no build step)
 packages/cli      Node CLI (tsc)
 examples/         a full config and a demo state folder for the review UI
 docs/             these files
@@ -28,7 +28,7 @@ Individual builds:
 
 - `packages/core`: `tsc`.
 - `packages/client`: `esbuild src/index.ts --bundle --minify --format=iife`.
-- `packages/ui`: `node scripts/polaris.mjs` copies the light-theme `:root` block from `@shopify/polaris-tokens` into `public/polaris.css`. That file is gitignored and regenerated.
+- `packages/ui`: nothing to build. The Worker build copies `public/` into its assets folder.
 - `packages/worker`: `node scripts/assets.mjs` copies `ui/public` to `assets/admin/` and the client bundle to `assets/tooltips-help.js` (both gitignored), then esbuild with `--external:cloudflare:workers --loader:.md=text`.
 - `packages/cli`: `tsc`.
 
@@ -66,7 +66,7 @@ Useful during dev: `wrangler dev` exposes a local explorer at `/cdn-cgi/local/ex
 ## Conventions
 
 - Plain English in UI copy and docs. No exclamation marks, no "simply".
-- Color in the admin UI comes from Polaris tokens through the aliases at the top of `packages/ui/public/app.css`. Do not add hex values there.
+- Color in the admin UI comes from the variables in `:root` at the top of `packages/ui/public/app.css`. Do not add hex values below that block.
 - Anything a visitor can read must have been approved in the review UI. Models write at setup time only.
 - New state goes in KV under `state:<name>` and in `.tooltips-help/<name>.json` with the same shape, and the key is added to `STATE_KEYS` in both `worker/src/state.ts` and `cli/src/commands/review.ts`.
 

@@ -2,12 +2,9 @@
   "name": "@tooltips-help/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "Local review UI served by `tooltips-help review`. Plain HTML and JS, no build step.",
+  "description": "Admin UI served by `tooltips-help review` and by the Worker at /admin. Plain HTML, CSS and JS, no build step.",
   "scripts": {
-    "build": "node scripts/polaris.mjs",
+    "build": "echo 'static'",
     "typecheck": "echo 'static'"
-  },
-  "dependencies": {
-    "@shopify/polaris-tokens": "^9.4.2"
   }
 }
