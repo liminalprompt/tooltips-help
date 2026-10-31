@@ -2,7 +2,7 @@ import type { Env } from "./env.js";
 import { STATE_KEYS, defaultConfig, getConfig, getJob, getState, setConfig, setState, type StateKey } from "./state.js";
 import { stats } from "./stats.js";
 import { publish } from "./publish.js";
-import { robotsSnippet } from "@tooltips-help/core";
+import { robotsSnippet, type Term } from "@tooltips-help/core";
 import { zipFiles } from "./zip.js";
 import { wordpressPlugin } from "./wp-plugin.js";
 
@@ -75,10 +75,15 @@ export async function adminApi(req: Request, env: Env, url: URL, authVia: "acces
     return json({ ok: true, id: inst.id });
   }
   if (path === "generate" && req.method === "POST") {
-    const { quality } = (await req.json().catch(() => ({}))) as { quality?: boolean };
-    const pages = await getState<unknown[]>(env, "pages");
-    if (!pages?.length) return json({ error: "Crawl the site first." }, 400);
-    const inst = await env.GENERATE.create({ params: { quality: !!quality } });
+    const { quality, scope } = (await req.json().catch(() => ({}))) as { quality?: boolean; scope?: "all" | "stale" };
+    if (scope === "stale") {
+      const terms = (await getState<Term[]>(env, "terms")) ?? [];
+      if (!terms.some((t) => t.variantsStale)) return json({ error: "No edited definitions to rewrite." }, 400);
+    } else {
+      const pages = await getState<unknown[]>(env, "pages");
+      if (!pages?.length) return json({ error: "Crawl the site first." }, 400);
+    }
+    const inst = await env.GENERATE.create({ params: { quality: !!quality, scope: scope === "stale" ? "stale" : "all" } });
     await env.CACHE.put("job:generate", JSON.stringify({ name: "generate", status: "running", message: "Starting", startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), instanceId: inst.id }));
     return json({ ok: true, id: inst.id });
   }

@@ -32,6 +32,8 @@ export interface Term {
   pages: { url: string; title: string; count: number }[];
   /** Give this term its own glossary page. */
   glossaryPage: boolean;
+  /** Set when the definition was edited after the framings were written; cleared when they are rewritten. */
+  variantsStale?: boolean;
   /**
    * Which mentions on a page get a tooltip. Unset means the site default
    * (generation.mentions, "first" unless changed).
@@ -93,7 +95,7 @@ export interface Bundle {
   excludePaths?: string[];
   skipSensitivePages?: boolean;
   glossaryBase?: string;
-  help?: { basePath: string; contactUrl?: string; title: string };
+  help?: { basePath: string; contactUrl?: string; title: string; searchLog?: "queries" | "counts" | "none" };
   agents?: { summary?: string; signals: { search: string; aiInput: string; aiTrain: string } };
   siteUrl?: string;
   personalization: { enabled: boolean; abTest: boolean };

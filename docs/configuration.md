@@ -75,6 +75,7 @@ Top-level, optional. The origin visitors use for the published pages when it is 
 | `outDir` | `./dist/help` | CLI only. |
 | `title` | `Help center` | Page heading and nav label. |
 | `contactUrl` | none | Shown when a search finds nothing. |
+| `searchLog` | `queries` | What `/search` writes to analytics: `queries` (the normalized question text), `counts` (hit or miss only), or `none`. |
 
 ## `personalization`
 

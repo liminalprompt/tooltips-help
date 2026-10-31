@@ -15,7 +15,7 @@ Numbers below are from Cloudflare's documentation as of October 2026 and should 
 
 ## Setup cost
 
-A generate run on a 200-page site makes roughly: 5 digest calls on the large-context model, 1 FAQ call, 1 terms call, one call per term for framings (so 50 to 100), and 1 brand call. Input is dominated by the digest step, about 1.3 tokens per word of page text. On the default free models this fits inside the daily neuron allowance for most small sites; the CLI prints an estimate before running. The `--quality` framing model (`glm-5.3`) needs Workers Paid and costs about $1.40 per million input tokens.
+A generate run on a 200-page site makes roughly: 5 digest calls on the large-context model, 1 FAQ call, 1 terms call, one call per term for framings (so 50 to 100), and 1 brand call. Input is dominated by the digest step, about 1.3 tokens per word of page text. The CLI prints an estimate before running, using the published per-model rates (neurons per million tokens, input and output): `glm-5.3-flash` 13,636 and 45,455; `gpt-oss-120b` 31,818 and 68,182; `glm-5.3` 127,273 and 400,000; `clef-flash` 3,455 input only. A 200-page site is about 350,000 digest tokens, so roughly 5,000 neurons for the digest and another 2,000 to 3,000 for framings on `gpt-oss-120b`: inside the 10,000-a-day free allowance, but a 500-page site is not, and the run then needs a second day or Workers Paid. The `--quality` framing model (`glm-5.3`) needs Workers Paid and costs about $1.40 per million input tokens.
 
 ## Runtime cost
 

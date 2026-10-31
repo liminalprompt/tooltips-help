@@ -146,7 +146,7 @@ cd examples/demo && node ../../packages/cli/dist/bin.js review
 
 ## Status
 
-Builds and runs end to end on sample data. The hosted admin (Worker + Workflows) and the CLI share one pipeline. Not yet run against a live site or a real Cloudflare account. Known gaps: editing a definition marks variants stale but does not regenerate them yet; `estimateNeurons` uses placeholder rates; the AI Search item upload follows the docs but is unexercised.
+Builds and runs end to end on sample data. The hosted admin (Worker + Workflows) and the CLI share one pipeline. Not yet run against a live site or a real Cloudflare account. Known gaps: the AI Search item upload follows the docs but is unexercised against a live instance; Analytics Engine retention (three months) is Cloudflare's and cannot be shortened, so sites that must not keep search text should set `help.searchLog` to `counts` or `none`.
 
 ## License
 

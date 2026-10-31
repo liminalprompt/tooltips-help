@@ -26,7 +26,7 @@ Node 18 or newer. An API token in the environment variable named by `cloudflare.
 | `deploy` | `dist/*` | creates the KV namespace on first run and writes its id into `wrangler.toml`; creates the AI Search instance; uploads items; puts the bundle in KV; `wrangler deploy` |
 | `stats [-d days]` | | prints aggregates from Analytics Engine |
 
-`generate` prints a rough neuron estimate before running. The rates in `estimateNeurons` are placeholders and should be replaced with the published per-model rates.
+`generate` prints a neuron estimate before running, from the per-model rates on Cloudflare's Workers AI pricing page as of October 2026 (`NEURON_RATES` in `providers/workers-ai.ts`); a model missing from that table is estimated at a median rate, erring high. `generate --stale` rewrites only the framings of terms whose definition was edited in review, keeps each framing's approve or skip choice, and touches nothing else.
 
 ## Files on disk
 

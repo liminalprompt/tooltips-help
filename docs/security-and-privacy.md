@@ -10,7 +10,7 @@ Per tooltip interaction: term id, event type, framing, decision source, page pat
 
 The client keeps one `localStorage` record: visit count, pages this session, last-seen time, first referrer hostname, first `utm_campaign`. It sends a derived session summary with `/decide`. It does not read cookies, set identifiers, or fingerprint. `knownCustomer` and `cartState` exist only if the site supplies them through hooks.
 
-Search queries are the most sensitive thing stored. They are normalized (lowercased, whitespace collapsed) and cut at 200 characters, and they live in Analytics Engine for three months. If a site expects visitors to type personal information into help search, it should turn off `search_miss` logging or shorten the retention; neither is configurable yet.
+Search queries are the most sensitive thing stored. They are normalized (lowercased, whitespace collapsed) and cut at 200 characters, and they live in Analytics Engine for three months. `help.searchLog` (Setup tab, "Search logging") controls what is written: `queries` (default) keeps the text so unanswered questions surface as FAQ candidates, `counts` records only that a search hit or missed, `none` records nothing. The three-month retention is Analytics Engine's own and cannot be shortened per dataset, so a site that must not keep visitor text should choose `counts` or `none`.
 
 ## The admin surface
 

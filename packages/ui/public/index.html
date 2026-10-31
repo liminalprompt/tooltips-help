@@ -141,6 +141,18 @@
       </div>
     </section>
 
+    <section class="setrow" id="search-log">
+      <div><h2>Search logging</h2><p class="why">What help-center searches write to your analytics. Questions with no answer are the best source of new FAQs, but they are text visitors typed.</p></div>
+      <div class="body">
+        <label class="check" style="font-size:14px"><select id="search-log-sel" aria-label="Search logging">
+          <option value="queries">Log the question text (default)</option>
+          <option value="counts">Log only that a search hit or missed</option>
+          <option value="none">Log nothing</option>
+        </select></label>
+        <p class="mono dim" id="search-log-note">Kept three months by Analytics Engine; that retention is Cloudflare's and cannot be shortened per dataset.</p>
+      </div>
+    </section>
+
     <section class="setrow" id="step-agents" hidden>
       <div><h2>Assistants</h2><p class="why">Your reviewed answers, published as plain text that assistants and search engines read.</p></div>
       <div class="body">

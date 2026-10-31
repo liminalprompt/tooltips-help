@@ -29,7 +29,7 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
     glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined,
     personalization: cfg.personalization,
     profiles: cfg.profiles,
-    help: cfg.help.enabled ? { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl } : undefined,
+    help: cfg.help.enabled ? { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, searchLog: cfg.help.searchLog } : undefined,
     agents: cfg.agents.enabled ? { summary: cfg.agents.summary, signals: cfg.agents.signals } : undefined,
     siteUrl: cfg.site.url,
   };

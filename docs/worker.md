@@ -32,7 +32,7 @@ Admin (gated, see Auth):
 | GET | `/api/status` | Mode, site, counts, job records, the script snippet, help and glossary URLs. |
 | POST | `/api/site` | Body `{ url, maxPages? }`. Creates the config with defaults on first call. |
 | POST | `/api/crawl` | Starts `CrawlWorkflow`. 409 if one has run in the last 10 minutes and is still marked running. |
-| POST | `/api/generate` | Body `{ quality? }`. Starts `GenerateWorkflow`. 400 without a crawl. |
+| POST | `/api/generate` | Body `{ quality?, scope? }`. Starts `GenerateWorkflow`. `scope: "stale"` rewrites only the framings of terms whose definition was edited (each framing keeps its approve or skip choice); 400 if none are stale. Otherwise the full run; 400 without a crawl. |
 | POST | `/api/publish` | Builds the bundle, renders pages and agent files, syncs search items. Synchronous. |
 | POST | `/api/check-llms` | Fetches `<site origin>/llms.txt` and reports whether it matches the published file. |
 | POST | `/api/check-install` | Fetches the site homepage and reports whether the script tag is present. Result cached in KV `install:check`. |

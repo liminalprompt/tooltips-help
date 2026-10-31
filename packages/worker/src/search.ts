@@ -17,7 +17,8 @@ export interface SearchHit {
  *      (falls back to the client's lexical candidates if the binding is missing).
  *   2. Decide: Clef-flash picks the best answer among the retrieved ids, or declines.
  *   3. Log: a "search" or "search_miss" data point with the normalized query,
- *      so unanswered questions surface as new FAQ candidates in stats.
+ *      so unanswered questions surface as new FAQ candidates in stats. help.searchLog
+ *      can reduce this to counts only, or turn it off.
  * Clef never writes text. Everything shown was approved in the review UI.
  */
 export async function helpSearch(env: Env, b: Bundle, q: string, lexicalCandidates: string[] = []): Promise<SearchResponse & { results: SearchHit[] }> {
@@ -64,7 +65,8 @@ export async function helpSearch(env: Env, b: Bundle, q: string, lexicalCandidat
     out = await clefPick(env, query, results);
   }
 
-  recordEvent(env, { type: out.best ? "search" : "search_miss", term: out.best ?? "none", query: norm, t: Date.now() });
+  const log = b.help?.searchLog ?? "queries";
+  if (log !== "none") recordEvent(env, { type: out.best ? "search" : "search_miss", term: out.best ?? "none", query: log === "queries" ? norm : undefined, t: Date.now() });
   const res = new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
   await cache.put(cacheKey, res.clone());
   return out;

@@ -64,6 +64,7 @@ main.wrap{padding-top:56px;padding-bottom:96px}
 .link:disabled{color:var(--faint);cursor:default}
 .chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--rule-2);background:var(--paper);font-size:13px;font-weight:500;color:var(--fg2);cursor:pointer}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip.act{margin-left:auto;border-color:var(--ink);color:var(--ink)}.chip.act:disabled{opacity:.5;cursor:default}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--rule-2);border-radius:999px;font:13px var(--mono)}
 .tag button{all:unset;cursor:pointer;color:var(--dim);font-size:15px;line-height:1;padding:0 2px}

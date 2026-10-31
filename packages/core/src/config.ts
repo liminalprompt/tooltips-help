@@ -94,6 +94,12 @@ export const ConfigSchema = z.object({
     title: z.string().default("Help center"),
     /** Shown when search finds nothing. */
     contactUrl: z.string().optional(),
+    /**
+     * What /search writes to Analytics Engine. "queries": the normalized question text, so unanswered
+     * questions show up as FAQ candidates (default). "counts": only that a search hit or missed, no text.
+     * "none": nothing. Retention is Analytics Engine's own (three months) and is not adjustable per dataset.
+     */
+    searchLog: z.enum(["queries", "counts", "none"]).default("queries"),
   }).default({}),
   /**
    * Machine-readable publishing for AI assistants and crawlers: llms.txt, llms-full.txt,

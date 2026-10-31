@@ -69,17 +69,18 @@ export class CrawlWorkflow extends WorkflowEntrypoint<Env, { siteUrl: string; ma
  * Generate: the same pipeline the CLI runs, split into checkpointed steps so a long
  * site survives retries. Variants run ten terms per step.
  */
-export class GenerateWorkflow extends WorkflowEntrypoint<Env, { quality?: boolean }> {
-  async run(event: WorkflowEvent<{ quality?: boolean }>, step: WorkflowStep) {
-    try { await this.generate(event, step); }
+export type GenerateParams = { quality?: boolean; scope?: "all" | "stale" };
+
+export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
+  async run(event: WorkflowEvent<GenerateParams>, step: WorkflowStep) {
+    try { await (event.payload.scope === "stale" ? this.rewriteStale(event, step) : this.generate(event, step)); }
     catch (e) { await setJob(this.env, "generate", { status: "error", message: (e as Error).message }); throw e; }
   }
-  private async generate(event: WorkflowEvent<{ quality?: boolean }>, step: WorkflowStep) {
+
+  private async setup(event: WorkflowEvent<GenerateParams>) {
     const env = this.env;
     const cfg = await getConfig(env);
-    const pages = (await getState<CrawledPage[]>(env, "pages")) ?? [];
-    if (!cfg || !pages.length) { await setJob(env, "generate", { status: "error", message: "No crawl yet." }); return; }
-    const ai = bindingModel(env);
+    if (!cfg) return null;
     const siteName = cfg.site.name ?? new URL(cfg.site.url).hostname;
     const copyModel = event.payload.quality || cfg.generation.useQualityTier ? cfg.models.copywriteQuality : cfg.models.copywrite;
     const o: PipelineOpts = {
@@ -88,6 +89,42 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, { quality?: boolea
       variantMaxChars: cfg.generation.variantMaxChars, glossaryPages: cfg.glossaryPages.enabled,
     };
     const say = (message: string, done?: number, total?: number) => setJob(env, "generate", { status: "running", message, done, total });
+    return { env, cfg, ai: bindingModel(env), siteName, copyModel, o, say };
+  }
+
+  /** Rewrite the framings of terms whose definition was edited in review. Nothing else is touched. */
+  private async rewriteStale(event: WorkflowEvent<GenerateParams>, step: WorkflowStep) {
+    const s = await this.setup(event);
+    if (!s) { await setJob(this.env, "generate", { status: "error", message: "No site configured." }); return; }
+    const { env, ai, copyModel, o, say } = s;
+    const staleIds = ((await getState<Term[]>(env, "terms")) ?? []).filter((t) => t.variantsStale).map((t) => t.id);
+    if (!staleIds.length) { await setJob(env, "generate", { status: "done", message: "No edited definitions to rewrite.", done: 1, total: 1 }); return; }
+    await say(`Rewriting framings for ${staleIds.length} edited ${staleIds.length === 1 ? "word" : "words"}`, 0, staleIds.length);
+    const groups = Math.ceil(staleIds.length / 10);
+    for (let g = 0; g < groups; g++) {
+      const ids = new Set(staleIds.slice(g * 10, g * 10 + 10));
+      await step.do(`rewrite ${g + 1}/${groups}`, { retries: { limit: 2, delay: "10 seconds" } }, async () => {
+        const terms = (await getState<Term[]>(env, "terms")) ?? [];
+        for (const t of terms) {
+          if (!ids.has(t.id) || !t.variantsStale) continue;
+          // Keep the reviewer's approve/skip choice per framing; only the text is new.
+          const approvedBefore = new Set(t.variants.filter((v) => v.approved).map((v) => v.framing));
+          const fresh = await runVariants(ai, copyModel, PROMPTS, o, t);
+          t.variants = fresh.map((v) => ({ ...v, approved: approvedBefore.has(v.framing) }));
+          t.variantsStale = false;
+        }
+        await setState(env, "terms", terms);
+      });
+      await say(`Rewritten ${Math.min((g + 1) * 10, staleIds.length)} of ${staleIds.length}`, Math.min((g + 1) * 10, staleIds.length), staleIds.length);
+    }
+    await setJob(env, "generate", { status: "done", message: `Framings rewritten for ${staleIds.length} ${staleIds.length === 1 ? "word" : "words"}. Review, then publish.`, done: staleIds.length, total: staleIds.length });
+  }
+
+  private async generate(event: WorkflowEvent<GenerateParams>, step: WorkflowStep) {
+    const s = await this.setup(event);
+    const pages = (await getState<CrawledPage[]>(this.env, "pages")) ?? [];
+    if (!s || !pages.length) { await setJob(this.env, "generate", { status: "error", message: "No crawl yet." }); return; }
+    const { env, cfg, ai, siteName, copyModel, o, say } = s;
     await say("Reading your pages", 0, 5);
 
     const digests = await step.do("digest", { retries: { limit: 2, delay: "10 seconds" } }, async () => {

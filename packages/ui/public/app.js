@@ -270,6 +270,12 @@ function renderNever() {
     save({ excludePaths: [...paths, v] });
   };
   sens.onchange = () => save({});
+  const sl = $("#search-log-sel");
+  sl.value = state.config.help?.searchLog || "queries";
+  sl.onchange = () => {
+    state.config.help = { ...(state.config.help || {}), searchLog: sl.value };
+    api.put("config", state.config).then(() => { $("#search-log-note").textContent = state.status?.mode === "worker" ? "Saved. Publish to apply." : "Saved. Run build and deploy to apply."; });
+  };
 }
 
 function renderSize() {
@@ -329,8 +335,18 @@ function renderTerms() {
   const tally = { all: state.terms.length, kept: 0, new: 0, skipped: 0, stale: 0 };
   for (const t of state.terms) { tally[termStatus(t)]++; if (t.variantsStale) tally.stale++; }
   $("#all-counts").textContent = `${tally.kept} kept · ${tally.new} unreviewed · ${tally.skipped} skipped · A to Z`;
-  $("#all-chips").innerHTML = FILTERS.filter(([k]) => k === "all" || tally[k]).map(([k, label]) => `<button class="chip ${state.filter === k ? "on" : ""}" data-f="${k}">${label} ${tally[k]}</button>`).join("");
+  const genBusy = state.status?.jobs?.generate?.status === "running";
+  const rewrite = tally.stale ? (state.status?.mode === "worker"
+    ? `<button class="chip act" data-rewrite ${genBusy ? "disabled" : ""}>${genBusy ? "Rewriting…" : `Rewrite ${tally.stale} edited`}</button>`
+    : `<span class="mono dim" style="margin-left:6px">run <code>tooltips-help generate --stale</code> to rewrite edited words</span>`) : "";
+  $("#all-chips").innerHTML = FILTERS.filter(([k]) => k === "all" || tally[k]).map(([k, label]) => `<button class="chip ${state.filter === k ? "on" : ""}" data-f="${k}">${label} ${tally[k]}</button>`).join("") + rewrite;
   $("#all-chips").querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { state.filter = b.dataset.f; renderTerms(); }));
+  const rw = $("#all-chips").querySelector("[data-rewrite]");
+  if (rw) rw.onclick = async () => {
+    rw.disabled = true; rw.textContent = "Rewriting…";
+    const r = await fetch("/api/generate", { method: "POST", body: JSON.stringify({ scope: "stale", quality: $("#opt-quality")?.checked }) }).then((r) => r.json());
+    if (r.error) { status(r.error); renderTerms(); } else { status("Rewriting framings for the edited words. The list updates when it finishes."); startPolling(); }
+  };
   const shown = state.terms
     .filter((t) => t.term.toLowerCase().includes(q) || (t.aliases || []).some((a) => a.toLowerCase().includes(q)))
     .filter((t) => state.filter === "all" || (state.filter === "stale" ? t.variantsStale : termStatus(t) === state.filter))
@@ -371,7 +387,7 @@ function renderDrawer() {
   d.innerHTML = `
     <div class="title"><h2>${esc(t.term)}</h2><span class="st ${s === "new" ? "new" : ""}">${s}</span></div>
     <p class="mono dim" style="margin:4px 0 14px">${(t.aliases || []).length ? `also matches: ${t.aliases.map(esc).join(", ")}` : "no other spellings"} · ${t.stats.pagesSeen} page${t.stats.pagesSeen === 1 ? "" : "s"}</p>
-    <section><h3>Definition</h3><textarea class="plain" rows="3" data-def aria-label="Definition for ${esc(t.term)}">${esc(t.definition)}</textarea>${t.variantsStale ? `<p class="mono dim" style="margin-top:8px">Edited since the framings were written. Run generate again to refresh them.</p>` : ""}</section>
+    <section><h3>Definition</h3><textarea class="plain" rows="3" data-def aria-label="Definition for ${esc(t.term)}">${esc(t.definition)}</textarea>${t.variantsStale ? `<p class="mono dim" style="margin-top:8px">Edited since the framings were written. Use "Rewrite edited" above the list to refresh them.</p>` : ""}</section>
     <section><h3>Framings</h3>${(t.variants || []).map((v, i) => `
       <div class="frame ${v.approved ? "" : "off"}"><div class="fhead"><b>${esc(v.framing)}</b><label class="check" style="padding:0;font-size:12px"><input type="checkbox" data-vt="${i}" ${v.approved ? "checked" : ""}>included</label></div>
       <textarea class="plain" rows="2" data-v="${i}" aria-label="${esc(v.framing)} framing">${esc(v.text)}</textarea>
