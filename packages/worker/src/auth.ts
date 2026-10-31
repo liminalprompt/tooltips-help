@@ -3,9 +3,14 @@ import type { Env } from "./env.js";
 /**
  * Admin protection without a terminal.
  *
- *   1. Cloudflare Access in front of the Worker: requests carry Cf-Access-Jwt-Assertion and are let through.
+ *   1. Cloudflare Access in front of the Worker. Accepted only when the runtime says Access ran
+ *      (ctx.access, set by Cloudflare for Workers protected through the dashboard) or when the
+ *      Cf-Access-Jwt-Assertion JWT verifies against the team's public keys with the configured
+ *      audience (ACCESS_TEAM_DOMAIN + ACCESS_AUD). A bare header is never trusted: anyone can send one.
  *   2. Otherwise a password. The first visitor to /admin sets it ("claims" the admin); it is stored as a
- *      PBKDF2 hash in KV. Later visits log in and get a signed cookie for 30 days.
+ *      PBKDF2 hash in KV. Later visits log in and get a signed cookie for 30 days. The claim screen is
+ *      open only for CLAIM_WINDOW after the Worker's first request, so a Worker that was deployed and
+ *      forgotten cannot be claimed by whoever guesses its workers.dev name later.
  *   3. ADMIN_PASSWORD secret, if set, is also accepted as the password (kept for people who prefer wrangler).
  *
  * Until the admin is claimed, every /admin and /api request gets the claim screen. That is the whole point:
@@ -13,17 +18,72 @@ import type { Env } from "./env.js";
  */
 const COOKIE = "th_admin";
 const DAY = 86400;
+/** How long after the Worker's first request the claim screen stays open. */
+const CLAIM_WINDOW = 30 * 60;
 
-export type AuthState = { ok: true; via: "access" | "cookie" | "secret" } | { ok: false; claimed: boolean };
+export type AuthState = { ok: true; via: "access" | "cookie" | "secret" } | { ok: false; claimed: boolean; claimOpen: boolean };
 
-export async function authState(req: Request, env: Env): Promise<AuthState> {
-  if (req.headers.get("Cf-Access-Jwt-Assertion")) return { ok: true, via: "access" };
+export async function authState(req: Request, env: Env, ctx?: ExecutionContext): Promise<AuthState> {
+  if (await accessOk(req, env, ctx)) return { ok: true, via: "access" };
   const claimed = !!(await env.CACHE.get("admin:password")) || !!env.ADMIN_PASSWORD;
   const cookie = parseCookie(req.headers.get("Cookie") ?? "")[COOKIE];
   if (cookie && (await verifySession(env, cookie))) return { ok: true, via: "cookie" };
   const basic = req.headers.get("Authorization") ?? "";
   if (env.ADMIN_PASSWORD && basic.startsWith("Basic ") && atob(basic.slice(6)).split(":").slice(1).join(":") === env.ADMIN_PASSWORD) return { ok: true, via: "secret" };
-  return { ok: false, claimed };
+  return { ok: false, claimed, claimOpen: claimed ? false : await claimOpen(env) };
+}
+
+/**
+ * The claim window opens at the Worker's first request (any route) and closes CLAIM_WINDOW later.
+ * Reopen it by deleting KV key admin:boot, or skip it with ADMIN_PASSWORD or Cloudflare Access.
+ */
+export async function claimOpen(env: Env): Promise<boolean> {
+  const boot = await env.CACHE.get("admin:boot");
+  if (!boot) { await env.CACHE.put("admin:boot", String(Math.floor(Date.now() / 1000))); return true; }
+  return Date.now() / 1000 - Number(boot) < CLAIM_WINDOW;
+}
+
+// ---- Cloudflare Access
+async function accessOk(req: Request, env: Env, ctx?: ExecutionContext): Promise<boolean> {
+  // Access enabled on the Worker from the dashboard: the runtime verified the identity before we ran.
+  if (ctx?.access) return true;
+  // Access as a self-hosted application in Zero Trust: verify the JWT ourselves.
+  const token = req.headers.get("Cf-Access-Jwt-Assertion");
+  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
+  try { return await verifyAccessJwt(token, env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD); } catch { return false; }
+}
+
+type Jwk = JsonWebKey & { kid?: string };
+let jwksCache: { domain: string; keys: Jwk[]; at: number } | null = null;
+
+async function verifyAccessJwt(token: string, teamDomain: string, aud: string): Promise<boolean> {
+  const issuer = teamDomain.startsWith("http") ? teamDomain.replace(/\/$/, "") : `https://${teamDomain}`;
+  const [h, p, sig] = token.split(".");
+  if (!h || !p || !sig) return false;
+  const header = JSON.parse(new TextDecoder().decode(unb64(h))) as { alg?: string; kid?: string };
+  if (header.alg !== "RS256") return false;
+  const payload = JSON.parse(new TextDecoder().decode(unb64(p))) as { aud?: string | string[]; iss?: string; exp?: number; nbf?: number };
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.iss !== issuer) return false;
+  if (!payload.exp || payload.exp < now) return false;
+  if (payload.nbf && payload.nbf > now + 60) return false;
+  const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!auds.includes(aud)) return false;
+
+  const keys = await accessKeys(issuer);
+  const jwk = keys.find((k) => k.kid === header.kid);
+  if (!jwk) return false;
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, unb64(sig), new TextEncoder().encode(`${h}.${p}`));
+}
+
+async function accessKeys(issuer: string): Promise<Jwk[]> {
+  if (jwksCache && jwksCache.domain === issuer && Date.now() - jwksCache.at < 3600_000) return jwksCache.keys;
+  const r = await fetch(`${issuer}/cdn-cgi/access/certs`, { cf: { cacheTtl: 3600 } } as RequestInit);
+  if (!r.ok) throw new Error(`certs ${r.status}`);
+  const { keys } = (await r.json()) as { keys: Jwk[] };
+  jwksCache = { domain: issuer, keys, at: Date.now() };
+  return keys;
 }
 
 export async function handleAuth(req: Request, env: Env, url: URL): Promise<Response | null> {
@@ -35,6 +95,7 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
 
   if (path === "claim") {
     if (await env.CACHE.get("admin:password")) return json({ error: "Already set. Log in instead." }, 409);
+    if (!(await claimOpen(env))) return json({ error: "The claim window has closed. Delete the admin:boot key in KV to reopen it, set an ADMIN_PASSWORD secret, or put Cloudflare Access in front of /admin." }, 403);
     if (pw.length < 10) return json({ error: "Use at least 10 characters." }, 400);
     await env.CACHE.put("admin:password", await hashPassword(pw));
     await ensureSecret(env);
@@ -57,7 +118,14 @@ export async function handleAuth(req: Request, env: Env, url: URL): Promise<Resp
 }
 
 /** The claim or login page, served in place of the admin until authenticated. Plain HTML, no assets needed. */
-export function gatePage(claimed: boolean): Response {
+export function gatePage(claimed: boolean, claimOpen = true): Response {
+  if (!claimed && !claimOpen) {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claim window closed · tooltips.help</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f1f1;font:15px/1.5 -apple-system,Inter,system-ui,sans-serif;color:#303030}div{background:#fff;border:1px solid #e3e3e3;border-radius:12px;padding:28px;width:min(460px,92vw)}h1{font-size:20px;margin:0 0 8px}p{color:#616161;margin:0 0 12px}code{font-size:13px}</style></head><body>
+<div><h1>No password was set in time</h1><p>This admin can be claimed only in the first 30 minutes after the Worker starts receiving requests. That window has closed.</p>
+<p>To open the admin: in the Cloudflare dashboard, enable Cloudflare Access for this Worker (Settings &gt; Domains &amp; Routes), or set an <code>ADMIN_PASSWORD</code> secret, or delete the <code>admin:boot</code> key in the Worker's KV namespace and reload within 30 minutes.</p></div></body></html>`;
+    return new Response(html, { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   const title = claimed ? "Sign in" : "Set a password for this admin";
   const hint = claimed
     ? "Enter the admin password you set when you first opened this page."

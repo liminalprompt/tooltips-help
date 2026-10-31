@@ -69,9 +69,23 @@ instance_name = "tooltips-help-search"
 # ]
 #    Do not route "example.com/*" or "example.com/": the Worker would take over the homepage.
 
+# Optional: a per-visitor rate limit on /decide, /search and /events (the routes that call a model or
+# write analytics). Needs Wrangler 4.36+. Uncomment to enable; 60 requests a minute per IP per route.
+# [[ratelimits]]
+# name = "RATE_LIMIT"
+# namespace_id = "1001"
+#   [ratelimits.simple]
+#   limit = 60
+#   period = 60
+
 [vars]
 PER_PAGE_CAP = "6"
 EVENTS_DATASET = "tooltips_help_events"
+# Cloudflare Access as a self-hosted Zero Trust application in front of /admin and /api: the Worker
+# verifies the Access JWT against your team's keys and this audience. Not needed when Access is enabled
+# from the Worker's own Settings > Domains & Routes page; the runtime verifies that itself.
+# ACCESS_TEAM_DOMAIN = "myteam.cloudflareaccess.com"
+# ACCESS_AUD = "the application's Audience (AUD) tag"
 
 [observability]
 enabled = true

@@ -10,6 +10,18 @@ Source: `packages/client/src`. Built with esbuild to one IIFE, about 25 KB minif
 
 `data-endpoint` is the Worker origin. The script does nothing without it and logs a warning.
 
+### Content-Security-Policy
+
+A site with a strict CSP needs to allow the Worker origin in two directives, and inline styles in a third:
+
+```
+script-src  'self' https://tooltips-help.<you>.workers.dev;
+connect-src 'self' https://tooltips-help.<you>.workers.dev;
+style-src   'self' 'unsafe-inline';
+```
+
+`script-src` covers the script tag, `connect-src` covers the fetches (`/bundle`, `/decide`, `/events`, and `/help-bundle` and `/search` on the help center page). The script injects one `<style>` element for the tooltip, so `style-src` must allow inline styles; if the site uses nonces, add the same nonce to the script tag and the script will not need `'unsafe-inline'` for its own tag, but the injected style still does. Use the custom domain instead of the workers.dev name if you attached one. Pages served by the Worker itself (the help center and glossary) send no CSP.
+
 ## What it does on load
 
 1. Reads or creates the session record in `localStorage` key `st:session`: visit count (a new visit after 30 minutes idle), pages this session, first referrer hostname, first `utm_campaign`.

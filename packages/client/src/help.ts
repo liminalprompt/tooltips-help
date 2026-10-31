@@ -47,14 +47,15 @@ export async function mountHelp(root: HTMLElement, endpoint: string): Promise<vo
     out.classList.toggle("on", q.length > 0);
     if (!q) return (out.innerHTML = "");
     if (!hits.length && !pending) {
-      out.innerHTML = `<div class="miss">No answer for that yet.${contact ? ` <a href="${contact}">Contact us</a> and we'll add it.` : ""}</div>`;
+      const c = safeHref(contact);
+      out.innerHTML = `<div class="miss">No answer for that yet.${c ? ` <a href="${esc(c)}">Contact us</a> and we'll add it.` : ""}</div>`;
       return;
     }
     const ordered = best ? [hits.find((h) => h.id === best)!, ...hits.filter((h) => h.id !== best)].filter(Boolean) : hits;
     out.innerHTML = ordered.map((h, i) => `
       <div class="hit ${best && i === 0 ? "best" : ""}">
         <div class="k">${best && i === 0 ? "Best match · " : ""}${h.kind === "faq" ? "Question" : "Term"}</div>
-        <h3>${h.href ? `<a href="${h.href}">${esc(h.title)}</a>` : `<a href="#${h.id}">${esc(h.title)}</a>`}</h3>
+        <h3>${safeHref(h.href) ? `<a href="${esc(safeHref(h.href)!)}">${esc(h.title)}</a>` : `<a href="#${esc(h.id)}">${esc(h.title)}</a>`}</h3>
         <p>${esc(h.snippet)}</p>
       </div>`).join("") + (pending ? `<div class="miss" style="opacity:.6">Checking for the best answer…</div>` : "");
   };
@@ -97,5 +98,12 @@ function makeResults(input: HTMLInputElement | null): HTMLElement | null {
   d.setAttribute("data-st-results", "");
   input.insertAdjacentElement("afterend", d);
   return d;
+}
+/** Only http(s), mailto, and same-document or relative URLs may become links; anything else (javascript:, data:) is dropped. */
+function safeHref(u: string | undefined): string | undefined {
+  if (!u) return undefined;
+  const t = u.trim();
+  if (/^(https?:|mailto:)/i.test(t) || /^[/#?.]/.test(t) || !/^[a-z][a-z0-9+.-]*:/i.test(t)) return t;
+  return undefined;
 }
 function esc(s: string): string { return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!); }

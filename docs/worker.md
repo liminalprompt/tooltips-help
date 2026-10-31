@@ -13,7 +13,7 @@ Public runtime (CORS enabled, see `ALLOWED_ORIGINS`):
 | POST | `/events` | Body: array of client events. Each becomes an Analytics Engine data point. Returns 204. |
 | GET | `/help-bundle` | FAQs and terms for the help center's in-browser search. |
 | POST | `/search` | Body: `{ q, candidates? }`. Retrieval via AI Search, then Clef picks or declines. Returns `{ best, confidence, source, results }`. Cached per normalized query for an hour. |
-| GET | `/stats?days=30` | Aggregates via the Analytics SQL binding. 501 if the binding is missing. |
+| GET | `/stats?days=30` | Aggregates via the Analytics SQL binding. Gated like the admin (401 otherwise). 501 if the binding is missing. |
 | GET | `/tooltips-help.js` | The client script, from static assets. |
 | GET | `/llms.txt`, `/llms-full.txt`, `/glossary.json` | Agent files from KV. See agents.md. |
 | GET | `/glossary/*`, `/help/*` | Published pages and their Markdown twins from KV. A path without a trailing slash or extension redirects to the slash form. 404 before publish. |
@@ -116,13 +116,13 @@ Both wrap their body so a thrown error is written to the job record before the W
 
 `auth.ts`. Three ways in, checked in this order:
 
-1. **Cloudflare Access.** A request carrying `Cf-Access-Jwt-Assertion` is let through. Set Access up as a self-hosted application for the Worker hostname with paths `/admin*` and `/api*`. The Worker does not verify the JWT itself; Access only forwards requests that passed, so the header's presence is the signal. Do not expose the Worker on a second hostname that bypasses Access.
-2. **A password set on first visit.** Until one exists, every `/admin` and `/api` request gets a claim page. The first visitor sets a password (10+ characters), stored as a PBKDF2-SHA256 hash in KV `admin:password`. Later visits log in and receive a 30-day HMAC-signed cookie `th_admin`; the signing secret is generated once into KV `admin:secret`. `POST /api/auth/claim`, `/login`, `/logout`.
+1. **Cloudflare Access.** Two forms, both verified. Access enabled on the Worker from its dashboard page (Settings > Domains & Routes > Enable Cloudflare Access) makes the runtime verify the identity before the Worker runs and expose it as `ctx.access`; that is accepted as is. Access set up as a self-hosted Zero Trust application for the hostname with paths `/admin*` and `/api*` sends a `Cf-Access-Jwt-Assertion` JWT; the Worker verifies it (RS256, the team's published keys, issuer, audience, expiry) when `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set. A bare header without those vars is ignored, since anyone can send a header.
+2. **A password set on first visit.** Until one exists, every `/admin` and `/api` request gets a claim page. The first visitor sets a password (10+ characters), stored as a PBKDF2-SHA256 hash in KV `admin:password`. Later visits log in and receive a 30-day HMAC-signed cookie `th_admin`; the signing secret is generated once into KV `admin:secret`. `POST /api/auth/claim`, `/login`, `/logout`. The claim page is open for 30 minutes after the Worker's first request (KV `admin:boot` records that moment); after that it refuses, so a Worker that was deployed and never claimed cannot be taken over later by someone guessing its name. To reopen the window, delete `admin:boot` in KV.
 3. **`ADMIN_PASSWORD` secret**, if set, is accepted as the password too, and via HTTP Basic auth.
 
-A freshly deployed Worker is unusable until claimed, which is the point: there is no window where the admin is open.
+A freshly deployed Worker is unusable until claimed, which is the point: there is no window where the admin is open. `/stats` is behind the same gate; the admin reads it through `/api/stats`.
 
-Public runtime routes are never gated. `ALLOWED_ORIGINS` restricts which pages may call them from a browser.
+Public runtime routes (`/bundle`, `/decide`, `/events`, `/help-bundle`, `/search`) are never gated. `ALLOWED_ORIGINS` restricts which pages may call them from a browser. `/decide` validates and bounds every field of the session (unknown shapes get a 400) and buckets the visit count in its cache key, so visitors cannot mint fresh paid calls by varying a string. `/events` caps bodies at 64 KB and drops events whose term id is not in the published bundle or whose type is unknown. An optional `RATE_LIMIT` binding (see wrangler.toml) adds a per-IP limit on the three POST routes.
 
 ## Local development
 

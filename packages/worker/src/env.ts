@@ -31,4 +31,14 @@ export interface Env {
    * Set with `wrangler secret put ADMIN_PASSWORD`. Access is the recommended protection.
    */
   ADMIN_PASSWORD?: string;
+  /**
+   * Cloudflare Access as a self-hosted Zero Trust application in front of /admin and /api: the Worker
+   * verifies the Cf-Access-Jwt-Assertion JWT against these. Team domain like "myteam.cloudflareaccess.com",
+   * AUD is the application's audience tag. Access enabled from the Worker's own dashboard page needs
+   * neither: the runtime passes ctx.access. Without either, the header is ignored.
+   */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  /** Optional per-visitor rate limit on /decide, /search and /events. See wrangler.toml. */
+  RATE_LIMIT?: RateLimit;
 }
