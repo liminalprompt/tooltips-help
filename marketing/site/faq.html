@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ · tooltips.help</title>
+<meta name="description" content="Questions and answers about tooltips.help: setup, hosting, cost, privacy, what visitors and AI assistants see, and the CLI.">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FFFFFF;
+    --ink: #111111;
+    --muted: #6B6B66;
+    --rule: #E6E6E1;
+    --mark: #FFE94D;
+    --mark-ink: #111111;
+    --tint: #F7F7F4;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --measure: 62ch;
+    --page: 1040px;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  img { max-width: 100%; height: auto; }
+  code, pre, kbd { font-family: var(--mono); }
+  code { font-size: 0.9em; }
+  pre {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    background: var(--tint);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  pre.keep { white-space: pre; overflow-x: auto; }
+  pre code { font-size: inherit; }
+  p { margin: 0 0 1em; max-width: var(--measure); }
+  ul, ol { margin: 0 0 1em; padding-left: 1.25em; max-width: var(--measure); }
+  li { margin-bottom: 0.35em; }
+  h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; line-height: 1.15; margin: 0; letter-spacing: -0.005em; text-wrap: balance; }
+  h1, h1.wordmark { font-size: clamp(44px, 7vw, 76px); }
+  h2 { font-size: clamp(30px, 4vw, 40px); margin-bottom: 20px; }
+  h3 { font-size: 24px; margin-bottom: 8px; }
+  .label {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .muted { color: var(--muted); }
+
+  .wrap { max-width: var(--page); margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+  /* Header */
+  header.site {
+    border-bottom: 1px solid var(--rule);
+  }
+  header.site .wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    padding-top: 16px;
+    padding-bottom: 14px;
+  }
+  .wordmark { font-family: var(--serif); font-size: 22px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+  .wordmark .tld {
+    display: inline-block;
+    line-height: 0.98;
+    padding: 0.03em 0.08em 0 0.06em;
+    background: var(--mark);
+    color: var(--mark-ink);
+    border-radius: 0;
+  }
+  nav.top { display: flex; gap: 4px 20px; flex-wrap: wrap; font-size: 15px; }
+  nav.top a { text-decoration: none; display: inline-block; padding: 4px 0; }
+  nav.top a:hover { text-decoration: underline; }
+
+  /* Sections */
+  section { padding: 56px 0; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 720px) { section { padding: 80px 0; } }
+  section .label { display: block; margin-bottom: 16px; }
+
+  .cols { display: grid; gap: 32px; }
+  @media (min-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; } }
+  .cols > * { min-width: 0; }
+
+  /* Hero */
+  .hero { padding-top: 56px; }
+  .hero .entry { margin-bottom: 36px; }
+  .hero .pos { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--muted); margin: 6px 0 20px; }
+  .hero .pos .label { display: inline; margin: 0 0 0 10px; font-style: normal; }
+  .lede { font-size: 20px; line-height: 1.5; max-width: 40ch; }
+  @media (min-width: 720px) { .lede { font-size: 22px; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 28px; }
+  .btn {
+    display: inline-block;
+    padding: 10px 18px;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { opacity: 1; background: var(--tint); }
+
+  /* Dictionary senses */
+  .senses { list-style: none; padding: 0; margin: 0; max-width: none; counter-reset: sense; }
+  .senses li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+    margin: 0;
+  }
+  .senses li:last-child { border-bottom: 1px solid var(--rule); }
+  .senses li::before {
+    counter-increment: sense;
+    content: counter(sense);
+    font-family: var(--serif);
+    font-size: 24px;
+    line-height: 1.1;
+    color: var(--muted);
+  }
+  .senses b { font-weight: 600; }
+  .senses p { margin: 0; }
+
+  /* Steps */
+  .steps { list-style: none; padding: 0; margin: 0; max-width: none; counter-reset: step; }
+  .step {
+    display: grid;
+    gap: 20px;
+    padding: 36px 0;
+    border-top: 1px solid var(--rule);
+    margin: 0;
+  }
+  @media (min-width: 860px) { .step { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; } }
+  .step > * { min-width: 0; }
+  .step .n { font-family: var(--mono); font-size: 13px; color: var(--muted); display: block; margin-bottom: 12px; }
+  .step h3 { margin-bottom: 10px; }
+  .step p:last-child { margin-bottom: 0; }
+
+  /* Drawn UI: the page sample, tooltip, review card, glossary page, help page */
+  .figure { border: 1px solid var(--rule); background: var(--paper); }
+  .figure .bar {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden;
+  }
+  .figure .bar span { overflow: hidden; text-overflow: ellipsis; }
+  .figure .body { padding: 22px 20px; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  figure { margin: 0; min-width: 0; }
+
+  .sample { font-family: var(--serif); font-size: 21px; line-height: 1.5; margin: 0; max-width: none; }
+  .term {
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+  .term.lit { background: var(--mark); color: var(--mark-ink); text-decoration-color: var(--mark-ink); padding: 0 2px; }
+
+  .tip {
+    position: relative;
+    display: inline-block;
+    max-width: 300px;
+    margin-top: 18px;
+    padding: 12px 14px 13px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .tip::before, .tip::after {
+    content: "";
+    position: absolute;
+    left: 28px;
+    width: 10px; height: 10px;
+    transform: rotate(45deg);
+  }
+  .tip::before { top: -6px; background: var(--ink); }
+  .tip::after { top: -5px; background: var(--paper); }
+  .tip .t { display: block; font-family: var(--serif); font-size: 19px; margin-bottom: 4px; }
+  .lnk { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+  .tick { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; border: 1px solid var(--ink); padding: 2px; background: var(--ink); background-clip: content-box; }
+  .figure .btn { pointer-events: none; }
+  .tip .d { display: block; }
+
+  .card .body { padding: 20px; }
+  .card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .card .word { font-family: var(--serif); font-size: 30px; line-height: 1.1; }
+  .card .alias { font-size: 14px; color: var(--muted); margin: 2px 0 0; }
+  .card .def { font-size: 16px; margin: 0 0 14px; max-width: none; }
+  .card .src { border-top: 1px solid var(--rule); padding-top: 12px; margin: 0; }
+  .card .src .label { display: block; margin-bottom: 4px; }
+  .card .src q { font-family: var(--serif); font-size: 17px; line-height: 1.4; display: block; }
+  .card .src q::before, .card .src q::after { content: none; }
+  .card .src .where { font-size: 13px; color: var(--muted); display: block; margin-top: 4px; }
+  .card .pages { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 14px; }
+  .card .pages .label { display: block; margin-bottom: 6px; }
+  .card .pages ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .card .pages li { margin: 0; }
+  .card .foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rule);
+    background: var(--tint);
+  }
+  .card .keys { display: flex; gap: 8px; }
+  .card kbd {
+    display: inline-block;
+    min-width: 2em; text-align: center;
+    padding: 2px 8px;
+    border: 1px solid var(--rule);
+    border-bottom-width: 2px;
+    background: var(--paper);
+    font-size: 12px;
+  }
+  .card .foot .btn { padding: 7px 14px; font-size: 14px; }
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    background: var(--mark);
+    color: var(--mark-ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .gloss .body { padding: 22px 20px 24px; }
+  .gloss .crumbs { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .gloss h4 { font-size: 34px; margin-bottom: 4px; }
+  .gloss .alias { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .gloss .p { margin: 0 0 14px; max-width: none; font-size: 16px; }
+  .gloss .rel { border-top: 1px solid var(--rule); padding-top: 12px; font-size: 15px; }
+  .gloss .rel .label { display: block; margin-bottom: 6px; }
+  .gloss .rel ul { list-style: none; padding: 0; margin: 0; }
+  .gloss .rel li { margin: 0 0 4px; }
+
+  .help .body { padding: 20px; }
+  .help .search {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--ink);
+    padding: 9px 12px;
+    font-size: 15px;
+    margin-bottom: 14px;
+  }
+  .help .search .caret { display: inline-block; width: 1px; height: 1.1em; background: var(--ink); }
+  .help .hit { padding: 10px 0; border-top: 1px solid var(--rule); }
+  .help .hit:last-child { border-bottom: 1px solid var(--rule); }
+  .help .hit .q { font-weight: 500; display: block; }
+  .help .hit .a { font-size: 15px; color: var(--muted); display: block; }
+
+  /* Figures stacked */
+  .figs { display: grid; gap: 28px; }
+  @media (min-width: 860px) { .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } }
+
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 12px 12px 0; border-top: 1px solid var(--rule); }
+  tr:last-child td { border-bottom: 1px solid var(--rule); }
+  th { font-weight: 500; }
+  thead th { font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 400; border-top: 0; padding-top: 0; }
+  td:last-child, th:last-child { padding-right: 0; }
+  td code { white-space: nowrap; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cmp th:first-child, .cmp thead td { width: 22%; color: var(--muted); font-weight: 400; }
+  .cmp thead td { border-top: 0; padding-top: 0; }
+  .cmp td:nth-child(2) { font-weight: 500; }
+  .files td:first-child { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+
+  /* Get started */
+  .start ol { padding-left: 1.3em; }
+  .start li { margin-bottom: 0.6em; }
+  .start pre { margin: 12px 0 20px; }
+  .deploy { display: inline-block; line-height: 0; }
+  .deploy img { display: block; height: 32px; width: auto; }
+  .status {
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 0;
+    font-size: 15px;
+    max-width: var(--measure);
+  }
+  .status p { margin: 4px 0 0; }
+
+  footer.site { padding: 36px 0 56px; font-size: 14px; color: var(--muted); }
+  footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+  footer.site a { color: inherit; }
+  footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  footer.site nav a { display: inline-block; padding: 4px 0; }
+
+  /* Small screens */
+  @media (max-width: 480px) {
+    body { font-size: 16px; }
+    .sample { font-size: 19px; }
+    .card .word { font-size: 26px; }
+    .gloss h4 { font-size: 28px; }
+    .figure .body, .card .body { padding: 16px; }
+    .card .foot { padding: 12px 16px; }
+  }
+
+  /* FAQ page */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .toolbar { background: var(--paper); border-bottom: 1px solid var(--rule); }
+  @media (min-width: 720px) { .toolbar { position: sticky; top: 0; z-index: 2; } }
+  .toolbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-top: 10px; padding-bottom: 10px; }
+  .filter { flex: 1 1 240px; display: block; }
+  .filter input { width: 100%; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 0; -webkit-appearance: none; }
+  .filter input::placeholder { color: var(--muted); }
+  .toolbar .toc { margin: 0; }
+  .none { padding-top: 40px; padding-bottom: 20px; color: var(--muted); }
+  .q { scroll-margin-top: 16px; }
+  @media (min-width: 720px) { .q { scroll-margin-top: 90px; } }
+  .q[hidden], section[hidden] { display: none; }
+  .anchor { text-decoration: none; color: var(--muted); font-family: var(--sans); font-size: 16px; opacity: 0; margin-left: 2px; }
+  .q:hover .anchor, .anchor:focus { opacity: 1; }
+  .q:target h3 { background: var(--mark); display: inline-block; padding: 0 6px; margin-left: -6px; }
+  .faq section { scroll-margin-top: 70px; }
+  .faq-head { padding-bottom: 28px; }
+  .faq-head kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--rule); border-bottom-width: 2px; font-size: 13px; vertical-align: 1px; }
+  .index { padding: 28px 0 36px; }
+  .groups { display: grid; gap: 24px 40px; }
+  @media (min-width: 720px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) { .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .group h2 { font-size: 22px; margin-bottom: 6px; }
+  .group h2 a { text-decoration: none; }
+  .group h2 a:hover { text-decoration: underline; }
+  .group ol { list-style: none; padding: 0; margin: 0; max-width: none; }
+  .group li { margin: 0; font-size: 15px; line-height: 1.4; padding: 4px 0; border-top: 1px solid var(--rule); }
+  .group li:last-child { border-bottom: 1px solid var(--rule); }
+  .group li a { text-decoration: none; display: block; }
+  .group li a:hover { text-decoration: underline; }
+  .group[hidden], .group li[hidden] { display: none; }
+  .toc a[aria-current="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .toc a[aria-current="true"]:hover { text-decoration-thickness: 2px; }
+  .faq-head { padding-bottom: 40px; }
+  .faq-head h1 { font-size: clamp(36px, 5vw, 52px); margin-bottom: 16px; }
+  .faq-head .lede { font-size: 18px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px; font-size: 15px; }
+  .toc a { display: inline-block; padding: 4px 0; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .faq section { padding: 44px 0; }
+  .faq h2 { margin-bottom: 8px; }
+  .faq h3 { font-size: 22px; margin: 32px 0 8px; max-width: var(--measure); }
+  .faq .q:first-of-type h3 { margin-top: 24px; }
+  .faq pre { margin: 12px 0 20px; max-width: var(--measure); }
+  .faq .tablewrap { max-width: 800px; margin: 12px 0 16px; }
+  nav.top a[aria-current="page"] { text-decoration: underline; }
+  .start .status { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="index.html">tooltips.<span class="tld">help</span></a>
+    <nav class="top" aria-label="Page">
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#compare">Compare</a>
+      <a href="faq.html" aria-current="page">FAQ</a>
+      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="faq">
+
+<section class="faq-head">
+  <div class="wrap">
+    <h1>Questions and answers.</h1>
+    <p class="lede">Everything here comes from the project's README and <a href="https://github.com/liminalprompt/tooltips-help/tree/main/docs">docs</a>. Press <kbd>/</kbd> to filter.</p>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="wrap">
+    <label class="filter"><span class="sr">Filter questions</span><input id="filter" type="search" placeholder="Filter questions" autocomplete="off"></label>
+    <nav class="toc" aria-label="Topics">
+      <a href="#setup">Setup</a>
+      <a href="#hosting">Hosting</a>
+      <a href="#cost">Cost</a>
+      <a href="#visitors">Visitors</a>
+      <a href="#assistants">Assistants</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#cli">CLI</a>
+      <a href="#status">Status</a>
+    </nav>
+  </div>
+</div>
+<p class="wrap none" id="none" hidden>No questions match. <a href="https://github.com/liminalprompt/tooltips-help/issues">Ask on GitHub</a>.</p>
+
+<section class="index" aria-label="Index of questions">
+  <div class="wrap">
+    <div class="groups">
+      <div class="group" data-topic="setup">
+        <h2><a href="#setup">Setup</a></h2>
+        <ol>
+        <li><a href="#what-does-the-deploy-button-create">What does the deploy button create?</a></li>
+        <li><a href="#how-do-i-sign-in-to-the-admin">How do I sign in to the admin?</a></li>
+        <li><a href="#whoever-opens-the-admin-first-owns-it-is-that-a-risk">Whoever opens the admin first owns it. Is that a risk?</a></li>
+        <li><a href="#how-long-does-a-crawl-take">How long does a crawl take?</a></li>
+        <li><a href="#if-i-edit-a-definition-do-its-framings-update">If I edit a definition, do its framings update?</a></li>
+        <li><a href="#can-i-put-the-help-center-on-my-own-domain">Can I put the help center on my own domain?</a></li>
+        <li><a href="#can-i-change-how-the-glossary-and-help-pages-look">Can I change how the glossary and help pages look?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="hosting">
+        <h2><a href="#hosting">Hosting</a></h2>
+        <ol>
+        <li><a href="#does-my-site-need-to-be-on-cloudflare">Does my site need to be on Cloudflare?</a></li>
+        <li><a href="#what-if-my-site-is-behind-a-login-or-bot-protection">What if my site is behind a login or bot protection?</a></li>
+        <li><a href="#how-do-i-add-the-script-tag">How do I add the script tag?</a></li>
+        <li><a href="#will-it-work-with-a-strict-content-security-policy">Will it work with a strict Content-Security-Policy?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="cost">
+        <h2><a href="#cost">Cost</a></h2>
+        <ol>
+        <li><a href="#what-does-it-cost">What does it cost?</a></li>
+        <li><a href="#what-could-cost-money">What could cost money?</a></li>
+        <li><a href="#what-is-personalization">What is personalization?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="visitors">
+        <h2><a href="#visitors">Visitors</a></h2>
+        <ol>
+        <li><a href="#which-words-get-a-tooltip">Which words get a tooltip?</a></li>
+        <li><a href="#how-does-the-tooltip-behave">How does the tooltip behave?</a></li>
+        <li><a href="#how-big-is-the-script">How big is the script?</a></li>
+        <li><a href="#how-many-words-does-it-suggest">How many words does it suggest?</a></li>
+        <li><a href="#what-does-the-help-center-search-return">What does the help center search return?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="assistants">
+        <h2><a href="#assistants">Assistants</a></h2>
+        <ol>
+        <li><a href="#what-does-a-publish-write-for-ai-assistants">What does a publish write for AI assistants?</a></li>
+        <li><a href="#assistants-look-for-llms-txt-at-my-domain-s-root-the-worker">Assistants look for llms.txt at my domain's root. The Worker is somewhere else.</a></li>
+        <li><a href="#can-i-tell-crawlers-how-my-content-may-be-used">Can I tell crawlers how my content may be used?</a></li>
+        <li><a href="#why-not-a-chatbot">Why not a chatbot?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="privacy">
+        <h2><a href="#privacy">Privacy and security</a></h2>
+        <ol>
+        <li><a href="#where-does-everything-run">Where does everything run?</a></li>
+        <li><a href="#what-is-collected-from-visitors">What is collected from visitors?</a></li>
+        <li><a href="#can-model-output-reach-a-visitor-unreviewed">Can model output reach a visitor unreviewed?</a></li>
+        <li><a href="#what-should-i-add-before-a-high-traffic-deployment">What should I add before a high-traffic deployment?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="cli">
+        <h2><a href="#cli">CLI</a></h2>
+        <ol>
+        <li><a href="#how-do-i-run-it-from-a-terminal">How do I run it from a terminal?</a></li>
+        <li><a href="#can-i-try-the-review-ui-without-crawling-anything">Can I try the review UI without crawling anything?</a></li>
+        <li><a href="#can-the-tooltips-know-who-the-visitor-is">Can the tooltips know who the visitor is?</a></li>
+        </ol>
+      </div>
+      <div class="group" data-topic="status">
+        <h2><a href="#status">Status</a></h2>
+        <ol>
+        <li><a href="#is-it-production-ready">Is it production-ready?</a></li>
+        <li><a href="#known-gaps">Known gaps</a></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap">
+    <h2>Setup</h2>
+
+    <article class="q" id="what-does-the-deploy-button-create">
+    <h3>What does the deploy button create? <a class="anchor" href="#what-does-the-deploy-button-create" aria-label="Link to this question">#</a></h3>
+    <p>One Worker in your Cloudflare account, plus everything it binds to: a KV namespace, two Workflows for crawl and generate, an Analytics Engine dataset, and an AI Search instance. No API token is pasted anywhere. The Worker reaches Workers AI, storage, search and analytics through bindings.</p>
+
+    
+    </article><article class="q" id="how-do-i-sign-in-to-the-admin">
+    <h3>How do I sign in to the admin? <a class="anchor" href="#how-do-i-sign-in-to-the-admin" aria-label="Link to this question">#</a></h3>
+    <p>Open <code>https://&lt;your-worker&gt;.workers.dev/admin</code>. The first visit asks you to set a password, and after that it is required. A fresh deploy serves a claim page until someone sets a password, so there is no unauthenticated window. The claim page works for 30 minutes after the Worker's first request. If it has closed, delete the <code>admin:boot</code> key in KV to reopen it, or set an <code>ADMIN_PASSWORD</code> secret.</p>
+    <p>Cloudflare Access is the better choice for teams, and no password is asked. Enable it on the Worker from the dashboard, under Settings &gt; Domains &amp; Routes, and Cloudflare verifies each visitor. If you run it as a self-hosted Zero Trust application instead, set <code>ACCESS_TEAM_DOMAIN</code> and <code>ACCESS_AUD</code> so the Worker can verify the token. The Access header alone is never trusted.</p>
+
+    
+    </article><article class="q" id="whoever-opens-the-admin-first-owns-it-is-that-a-risk">
+    <h3>Whoever opens the admin first owns it. Is that a risk? <a class="anchor" href="#whoever-opens-the-admin-first-owns-it-is-that-a-risk" aria-label="Link to this question">#</a></h3>
+    <p>Yes, a small one. The deploy button gives you the URL at the moment the Worker exists, so in practice the first visitor is you. The claim page only works for 30 minutes after the Worker's first request, so a forgotten Worker cannot be claimed by a later scan of <code>workers.dev</code> names. For a team or anything sensitive, enable Cloudflare Access on the Worker before the first visit. To reset, delete the <code>admin:password</code> and <code>admin:secret</code> keys in KV from the Cloudflare dashboard, and delete <code>admin:boot</code> to reopen the claim window.</p>
+
+    
+    </article><article class="q" id="how-long-does-a-crawl-take">
+    <h3>How long does a crawl take? <a class="anchor" href="#how-long-does-a-crawl-take" aria-label="Link to this question">#</a></h3>
+    <p>Crawl and Generate both run as Workflows inside your account, and the admin's Install page shows progress. A 300-page site takes a few minutes.</p>
+
+
+    </article><article class="q" id="if-i-edit-a-definition-do-its-framings-update">
+    <h3>If I edit a definition, do its framings update? <a class="anchor" href="#if-i-edit-a-definition-do-its-framings-update" aria-label="Link to this question">#</a></h3>
+    <p>Editing a definition marks that word's framings as needing a rewrite. The Words page then shows a "Rewrite N edited" button, which rewrites only those framings. Each framing keeps its approve or skip choice, and nothing else changes. From a terminal, run <code>tooltips-help generate --stale</code>.</p>
+
+
+    </article><article class="q" id="can-i-put-the-help-center-on-my-own-domain">
+    <h3>Can I put the help center on my own domain? <a class="anchor" href="#can-i-put-the-help-center-on-my-own-domain" aria-label="Link to this question">#</a></h3>
+    <p>Yes, two ways. Both are commented examples in the Worker's <code>wrangler.toml</code>. By default the pages are at your Worker's address under <code>/help/</code> and <code>/glossary/</code>.</p>
+    <p><b>A subdomain, <code>help.example.com</code>.</b> Works with any registrar and any host. Add the domain to your Cloudflare account if it is not there (DNS only; hosting stays where it is), uncomment the custom-domain route, set it to <code>help.example.com</code>, and redeploy. Cloudflare creates the DNS record and certificate.</p>
+    <p><b>A folder on the main domain, <code>example.com/help/</code>.</b> Needs the domain proxied through Cloudflare. Uncomment the folder routes block, which covers <code>/help/*</code>, <code>/glossary/*</code> and the three assistant files, and redeploy. Then on the admin's Install page, under "Where the pages live", enter <code>https://example.com</code> and publish again. Only those paths route to the Worker, so the rest of your site is untouched. Tooltips and search keep calling the Worker's own address. A bonus: <code>llms.txt</code> then sits at your real root, where assistants look for it.</p>
+    </article><article class="q" id="can-i-change-how-the-glossary-and-help-pages-look">
+    <h3>Can I change how the glossary and help pages look? <a class="anchor" href="#can-i-change-how-the-glossary-and-help-pages-look" aria-label="Link to this question">#</a></h3>
+    <p>They are styled from tokens extracted from your own site on every build, so you do not edit the generated CSS. A <code>custom.css</code> is created next to each one the first time and never touched again. Put overrides there. The generated styles use three variables, <code>--primary</code>, <code>--text</code> and <code>--bg</code>, so most changes are one line.</p>
+    </article>
+  </div>
+</section>
+
+<section id="hosting">
+  <div class="wrap">
+    <h2>Hosting</h2>
+
+    <article class="q" id="does-my-site-need-to-be-on-cloudflare">
+    <h3>Does my site need to be on Cloudflare? <a class="anchor" href="#does-my-site-need-to-be-on-cloudflare" aria-label="Link to this question">#</a></h3>
+    <p>No. WordPress, Shopify, Squarespace, a static host, anything publicly reachable. The Worker crawls your site over plain HTTP, the tooltips are one script tag, and the pages and search run from the Worker. Your Cloudflare account is only where the Worker lives.</p>
+
+    
+    </article><article class="q" id="what-if-my-site-is-behind-a-login-or-bot-protection">
+    <h3>What if my site is behind a login or bot protection? <a class="anchor" href="#what-if-my-site-is-behind-a-login-or-bot-protection" aria-label="Link to this question">#</a></h3>
+    <p>The Worker's crawl is blocked only by a login wall or bot protection. For those sites, use the CLI's local crawler. The CLI and the Worker share the same pipeline code.</p>
+
+    
+    </article><article class="q" id="how-do-i-add-the-script-tag">
+    <h3>How do I add the script tag? <a class="anchor" href="#how-do-i-add-the-script-tag" aria-label="Link to this question">#</a></h3>
+    <p>After Publish, the Install page shows the one tag to add, a "Check my site" button that confirms it is there, and a WordPress plugin download that adds the tag for you. By hand:</p>
+<pre><code>&lt;script src="https://tooltips-help.&lt;you&gt;.workers.dev/tooltips-help.js"
+  data-endpoint="https://tooltips-help.&lt;you&gt;.workers.dev"
+  defer&gt;&lt;/script&gt;</code></pre>
+
+
+    </article><article class="q" id="will-it-work-with-a-strict-content-security-policy">
+    <h3>Will it work with a strict Content-Security-Policy? <a class="anchor" href="#will-it-work-with-a-strict-content-security-policy" aria-label="Link to this question">#</a></h3>
+    <p>Yes. Allow the Worker's address in <code>script-src</code> and <code>connect-src</code>. The script injects one stylesheet, so <code>style-src</code> needs <code>'unsafe-inline'</code>, or put your CSP nonce on the script tag and the script copies it to the stylesheet. If you attached a custom domain, use it instead of the <code>workers.dev</code> name.</p>
+<pre><code>script-src  'self' https://tooltips-help.&lt;you&gt;.workers.dev;
+connect-src 'self' https://tooltips-help.&lt;you&gt;.workers.dev;
+style-src   'self' 'unsafe-inline';</code></pre>
+    </article>
+  </div>
+</section>
+
+<section id="cost">
+  <div class="wrap">
+    <h2>Cost</h2>
+
+    <article class="q" id="what-does-it-cost">
+    <h3>What does it cost? <a class="anchor" href="#what-does-it-cost" aria-label="Link to this question">#</a></h3>
+    <p>The software is free under Apache-2.0. Everything runs on Cloudflare under your own account. The default models run on Workers AI, and every default is available on the Workers Free plan. A generate run on a 200-page site uses about 7,000 of the 10,000 neurons the free plan allows per day. A 500-page site does not fit in one day and needs a second day or Workers Paid. The CLI prints an estimate before running, from Cloudflare's published per-model rates.</p>
+
+    
+    </article><article class="q" id="what-could-cost-money">
+    <h3>What could cost money? <a class="anchor" href="#what-could-cost-money" aria-label="Link to this question">#</a></h3>
+    <p>Two optional models need a Workers Paid plan: the <code>--quality</code> copywriting model, and <code>glm-5.3-flash</code>, a larger digest model for very large sites. With personalization off, tooltips make no model calls. With the decision model on, each word costs one small call per session shape, cached for 30 minutes. Help search makes a similar call when retrieval alone cannot settle a query, cached per query for an hour. The project's <a href="https://github.com/liminalprompt/tooltips-help/blob/main/docs/limits-and-costs.md">limits and costs</a> page lists the Cloudflare free-tier numbers it was written against, with a note to re-check them.</p>
+
+    
+    </article><article class="q" id="what-is-personalization">
+    <h3>What is personalization? <a class="anchor" href="#what-is-personalization" aria-label="Link to this question">#</a></h3>
+    <p>Each word can have up to five pre-approved framings. A small decision model picks which one to show a visitor. It never writes copy. Personalization is off by default. Level 0 shows the plain definition and never calls a model. Level 1 uses rules, and level 3 asks the hosted decision model. Level 2 is a slot for a tiny in-browser model trained on your own events. No trainer exists yet, so it behaves like level 1. An A/B mode shows each session one framing with no model at all, so you can see whether framings matter before paying for decisions.</p>
+    </article>
+  </div>
+</section>
+
+<section id="visitors">
+  <div class="wrap">
+    <h2>Visitors</h2>
+
+    <article class="q" id="which-words-get-a-tooltip">
+    <h3>Which words get a tooltip? <a class="anchor" href="#which-words-get-a-tooltip" aria-label="Link to this question">#</a></h3>
+    <p>Words you approved whose name or alias appears in the page text, sorted by score and capped per page (default 6). By default only the first mention is wrapped; each word's card can switch to every mention. Headings, links, buttons, code, form controls and anything under <code>data-st-skip</code> are never wrapped. Unticking a page on a word's card stops it showing there. Some pages get no tooltips at all: cart, checkout, account, login and admin paths by default, which you can edit on the Install page under "Never show on", and any page with a password or card-number field.</p>
+
+    
+    </article><article class="q" id="how-does-the-tooltip-behave">
+    <h3>How does the tooltip behave? <a class="anchor" href="#how-does-the-tooltip-behave" aria-label="Link to this question">#</a></h3>
+    <p>Mouse: opens on hover or focus, closes when the pointer leaves or on Escape. Keyboard: focus opens, Tab moves into the glossary link, Escape closes and returns focus to the word. Touch: tap toggles, tap outside closes. One tooltip is open at a time. Positioning uses Floating UI and the markup follows the WAI-ARIA tooltip pattern. Focus outlines are not removed.</p>
+
+    
+    </article><article class="q" id="how-big-is-the-script">
+    <h3>How big is the script? <a class="anchor" href="#how-big-is-the-script" aria-label="Link to this question">#</a></h3>
+    <p>About 25 KB minified. It is one file served by your Worker at <code>/tooltips-help.js</code>, built with esbuild. It depends on Floating UI and nothing else.</p>
+
+    
+    </article><article class="q" id="how-many-words-does-it-suggest">
+    <h3>How many words does it suggest? <a class="anchor" href="#how-many-words-does-it-suggest" aria-label="Link to this question">#</a></h3>
+    <p>Roughly one term per 2.5 pages crawled, with a floor of 25 and a ceiling of 250, and never more than the number of candidates seen on three or more pages. The admin shows pages crawled, candidates and projected coverage, and lets you drag the target.</p>
+
+    
+    </article><article class="q" id="what-does-the-help-center-search-return">
+    <h3>What does the help center search return? <a class="anchor" href="#what-does-the-help-center-search-return" aria-label="Link to this question">#</a></h3>
+    <p>Only reviewed answers. Matching runs in the browser first, then the Worker asks AI Search in your account for candidates and a decision model picks the best one or says there isn't one. Unanswered searches show up in stats as new FAQ candidates.</p>
+    </article>
+  </div>
+</section>
+
+<section id="assistants">
+  <div class="wrap">
+    <h2>Assistants</h2>
+
+    <article class="q" id="what-does-a-publish-write-for-ai-assistants">
+    <h3>What does a publish write for AI assistants? <a class="anchor" href="#what-does-a-publish-write-for-ai-assistants" aria-label="Link to this question">#</a></h3>
+    <p>Plain-text versions of the reviewed deck. There is no model in this path. The files are static and derived only from approved content.</p>
+    <div class="tablewrap">
+      <table class="files">
+        <thead><tr><th scope="col">Path</th><th scope="col">Content</th></tr></thead>
+        <tbody>
+          <tr><td>/llms.txt</td><td>Index in the llmstxt.org convention: a summary, then links to the full file, the JSON feed, the help center, and glossary terms.</td></tr>
+          <tr><td>/llms-full.txt</td><td>The whole deck inline. FAQs grouped by topic, then every term with its definition and aliases.</td></tr>
+          <tr><td>/glossary.json</td><td>The same content as a JSON feed.</td></tr>
+          <tr><td>/help/index.md</td><td>Markdown twin of the help center, with an anchor on each FAQ.</td></tr>
+          <tr><td>/glossary/index.md</td><td>Markdown list of terms with short definitions.</td></tr>
+          <tr><td>/glossary/&lt;slug&gt;.md</td><td>One Markdown page per term that has a glossary page, with related FAQs.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Each HTML page links to its Markdown twin with <code>rel="alternate"</code> and carries <code>FAQPage</code> and <code>DefinedTerm</code> structured data.</p>
+
+    
+    </article><article class="q" id="assistants-look-for-llms-txt-at-my-domain-s-root-the-worker">
+    <h3>Assistants look for llms.txt at my domain's root. The Worker is somewhere else. <a class="anchor" href="#assistants-look-for-llms-txt-at-my-domain-s-root-the-worker" aria-label="Link to this question">#</a></h3>
+    <p>Four ways, shown on the Install page. Best, if your domain is on Cloudflare: route <code>/llms.txt</code>, <code>/llms-full.txt</code> and <code>/glossary.json</code> on the main domain to the Worker, alongside the help and glossary folders, and set "Where the pages live". The files are then served at the real root and every link inside them uses your domain. Otherwise: a redirect rule on Cloudflare, an llms.txt plugin or two <code>.htaccess</code> lines on WordPress, or copying the files to the root after each publish. A "Check my domain" button fetches your site's <code>/llms.txt</code> and compares it with the published file.</p>
+    </article><article class="q" id="can-i-tell-crawlers-how-my-content-may-be-used">
+    <h3>Can I tell crawlers how my content may be used? <a class="anchor" href="#can-i-tell-crawlers-how-my-content-may-be-used" aria-label="Link to this question">#</a></h3>
+    <p>The Install page turns three settings, search, AI answers and AI training, into a <code>robots.txt</code> snippet using the Content-Signal convention. It shows the lines; it does not write to your file. Whether crawlers honor them is up to the crawlers.</p>
+
+    
+    </article><article class="q" id="why-not-a-chatbot">
+    <h3>Why not a chatbot? <a class="anchor" href="#why-not-a-chatbot" aria-label="Link to this question">#</a></h3>
+    <p>A chatbot generates sentences, which breaks the rule that nothing unreviewed reaches a visitor. It also costs money per question and needs rate limiting on a public endpoint. Publishing the reviewed deck as text gives every assistant your customers already use your own words as a source, for free.</p>
+    </article>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <h2>Privacy and security</h2>
+
+    <article class="q" id="where-does-everything-run">
+    <h3>Where does everything run? <a class="anchor" href="#where-does-everything-run" aria-label="Link to this question">#</a></h3>
+    <p>In your Cloudflare account: the Worker, KV, Workflows, Analytics Engine, AI Search and every Workers AI call. The project has no servers of its own and no telemetry. The Worker's only outbound requests go to your own site, during setup and when you press a check button, plus your team's public keys at Cloudflare if you run Access as a Zero Trust application.</p>
+
+    
+    </article><article class="q" id="what-is-collected-from-visitors">
+    <h3>What is collected from visitors? <a class="anchor" href="#what-is-collected-from-visitors" aria-label="Link to this question">#</a></h3>
+    <p>Per tooltip interaction: term id, event type, framing, decision source, page path, profile id and dwell time. Per help search: the normalized query text by default. A "Search logging" setting on the Install page can record only whether a search hit or missed, or nothing at all. Everything goes to your own Analytics Engine dataset, which keeps data for three months. The client keeps one <code>localStorage</code> record: visit count, pages this session, last-seen time, first referrer hostname and first <code>utm_campaign</code>. It never reads cookies, sets identifiers or fingerprints. Customer or cart state exists only if your site supplies it through hooks.</p>
+
+    
+    </article><article class="q" id="can-model-output-reach-a-visitor-unreviewed">
+    <h3>Can model output reach a visitor unreviewed? <a class="anchor" href="#can-model-output-reach-a-visitor-unreviewed" aria-label="Link to this question">#</a></h3>
+    <p>No. Models write text only during the generate run, and only you see it until you approve it. The runtime can select among approved texts or decline. There is no path by which model output reaches a visitor unreviewed.</p>
+
+    
+    </article><article class="q" id="what-should-i-add-before-a-high-traffic-deployment">
+    <h3>What should I add before a high-traffic deployment? <a class="anchor" href="#what-should-i-add-before-a-high-traffic-deployment" aria-label="Link to this question">#</a></h3>
+    <p>Enable the optional <code>RATE_LIMIT</code> binding in <code>wrangler.toml</code>. It limits each IP to 60 requests a minute on <code>/decide</code>, <code>/search</code> and <code>/events</code>, which bounds how many model calls one visitor can cause. The other protections are always on: <code>/events</code> caps bodies at 64 KB and drops unknown term ids and event types, and <code>/decide</code> rejects malformed bodies. See <a href="https://github.com/liminalprompt/tooltips-help/blob/main/docs/security-and-privacy.md">security and privacy</a>.</p>
+    </article>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrap">
+    <h2>CLI</h2>
+
+    <article class="q" id="how-do-i-run-it-from-a-terminal">
+    <h3>How do I run it from a terminal? <a class="anchor" href="#how-do-i-run-it-from-a-terminal" aria-label="Link to this question">#</a></h3>
+    <p>The CLI drives the same pipeline, which is useful in CI or for sites that need a local crawler. It needs a Cloudflare API token with Workers AI, Workers KV, Workers Scripts, AI Search edit and run, and Account Analytics read.</p>
+<pre><code>npm i -g tooltips-help
+export CLOUDFLARE_API_TOKEN=...
+tooltips-help init https://example.com
+# fill in cloudflare.accountId in tooltips-help.config.json
+tooltips-help crawl
+tooltips-help generate      # add --quality for the paid copy model
+tooltips-help review        # opens http://localhost:4848
+tooltips-help build
+tooltips-help deploy</code></pre>
+
+    
+    </article><article class="q" id="can-i-try-the-review-ui-without-crawling-anything">
+    <h3>Can I try the review UI without crawling anything? <a class="anchor" href="#can-i-try-the-review-ui-without-crawling-anything" aria-label="Link to this question">#</a></h3>
+<pre><code>pnpm install &amp;&amp; pnpm build
+cd examples/demo &amp;&amp; node ../../packages/cli/dist/bin.js review</code></pre>
+
+    
+    </article><article class="q" id="can-the-tooltips-know-who-the-visitor-is">
+    <h3>Can the tooltips know who the visitor is? <a class="anchor" href="#can-the-tooltips-know-who-the-visitor-is" aria-label="Link to this question">#</a></h3>
+    <p>Only through hooks you provide, set before the script loads. The script never reads cookies.</p>
+<pre><code>&lt;script&gt;
+  window.TooltipsHelp = { hooks: {
+    knownCustomer: () =&gt; !!window.__user,
+    cartState: () =&gt; window.__cart?.state
+  } };
+&lt;/script&gt;</code></pre>
+    </article>
+  </div>
+</section>
+
+<section id="status">
+  <div class="wrap">
+    <h2>Status</h2>
+
+    <article class="q" id="is-it-production-ready">
+    <h3>Is it production-ready? <a class="anchor" href="#is-it-production-ready" aria-label="Link to this question">#</a></h3>
+    <p>It builds and runs end to end on sample data. The hosted admin and the CLI share one pipeline. It has not yet been run against a live site or a real Cloudflare account.</p>
+
+    
+    </article><article class="q" id="known-gaps">
+    <h3>Known gaps <a class="anchor" href="#known-gaps" aria-label="Link to this question">#</a></h3>
+    <ul>
+      <li>The AI Search item upload follows the docs but is unexercised against a live instance.</li>
+      <li>Analytics retention is Cloudflare's fixed three months and cannot be shortened. Sites that must not keep search text should set search logging to counts or none.</li>
+    </ul>
+    <p>Source, issues and docs are on <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>.</p>
+    </article>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span><span class="wordmark" style="font-size:18px">tooltips.<span class="tld">help</span></span> · Apache-2.0</span>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+      <a href="https://github.com/liminalprompt/tooltips-help/tree/main/docs">Docs</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var input = document.getElementById('filter');
+  var none = document.getElementById('none');
+  var qs = Array.prototype.slice.call(document.querySelectorAll('.q'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.group'));
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  qs.forEach(function (q) { q.dataset.text = q.textContent.toLowerCase(); });
+
+  function apply() {
+    var t = input.value.trim().toLowerCase();
+    var shown = {};
+    qs.forEach(function (q) {
+      var hit = !t || q.dataset.text.indexOf(t) !== -1;
+      q.hidden = !hit; shown[q.id] = hit;
+    });
+    sections.forEach(function (s) { s.hidden = !s.querySelector('.q:not([hidden])'); });
+    groups.forEach(function (g) {
+      var any = false;
+      Array.prototype.forEach.call(g.querySelectorAll('li'), function (li) {
+        var id = li.querySelector('a').getAttribute('href').slice(1);
+        li.hidden = !shown[id]; if (shown[id]) any = true;
+      });
+      g.hidden = !any;
+    });
+    none.hidden = Object.keys(shown).some(function (k) { return shown[k]; });
+  }
+  input.addEventListener('input', apply);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { input.value = ''; apply(); }
+    if (e.key === 'Enter') { var first = document.querySelector('.q:not([hidden])'); if (first) { first.scrollIntoView(); first.querySelector('.anchor').focus({ preventScroll: true }); } }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); input.select(); }
+  });
+
+  if ('IntersectionObserver' in window) {
+    var current = null;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) current = en.target.id; });
+      tocLinks.forEach(function (a) {
+        if (a.getAttribute('href') === '#' + current) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      });
+    }, { rootMargin: '-60px 0px -70% 0px' });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

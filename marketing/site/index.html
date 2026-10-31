@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tooltips.help</title>
+<meta name="description" content="Quality help content for any website, readable by your users' favorite AI assistant too. Open source, one Cloudflare Worker in your own account.">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FFFFFF;
+    --ink: #111111;
+    --muted: #6B6B66;
+    --rule: #E6E6E1;
+    --mark: #FFE94D;
+    --mark-ink: #111111;
+    --tint: #F7F7F4;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --measure: 62ch;
+    --page: 1040px;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  img { max-width: 100%; height: auto; }
+  code, pre, kbd { font-family: var(--mono); }
+  code { font-size: 0.9em; }
+  pre {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    background: var(--tint);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  pre.keep { white-space: pre; overflow-x: auto; }
+  pre code { font-size: inherit; }
+  p { margin: 0 0 1em; max-width: var(--measure); }
+  ul, ol { margin: 0 0 1em; padding-left: 1.25em; max-width: var(--measure); }
+  li { margin-bottom: 0.35em; }
+  h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; line-height: 1.15; margin: 0; letter-spacing: -0.005em; text-wrap: balance; }
+  h1, h1.wordmark { font-size: clamp(44px, 7vw, 76px); }
+  h2 { font-size: clamp(30px, 4vw, 40px); margin-bottom: 20px; }
+  h3 { font-size: 24px; margin-bottom: 8px; }
+  .label {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .muted { color: var(--muted); }
+
+  .wrap { max-width: var(--page); margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 720px) { .wrap { padding: 0 32px; } }
+
+  /* Header */
+  header.site {
+    border-bottom: 1px solid var(--rule);
+  }
+  header.site .wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    padding-top: 16px;
+    padding-bottom: 14px;
+  }
+  .wordmark { font-family: var(--serif); font-size: 22px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+  .wordmark .tld {
+    display: inline-block;
+    line-height: 0.98;
+    padding: 0.03em 0.08em 0 0.06em;
+    background: var(--mark);
+    color: var(--mark-ink);
+    border-radius: 0;
+  }
+  nav.top { display: flex; gap: 4px 20px; flex-wrap: wrap; font-size: 15px; }
+  nav.top a { text-decoration: none; display: inline-block; padding: 4px 0; }
+  nav.top a:hover { text-decoration: underline; }
+
+  /* Sections */
+  section { padding: 56px 0; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 720px) { section { padding: 80px 0; } }
+  section .label { display: block; margin-bottom: 16px; }
+
+  .cols { display: grid; gap: 32px; }
+  @media (min-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; } }
+  .cols > * { min-width: 0; }
+
+  /* Hero */
+  .hero { padding-top: 56px; }
+  .hero .entry { margin-bottom: 36px; }
+  .hero .pos { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--muted); margin: 6px 0 20px; }
+  .hero .pos .label { display: inline; margin: 0 0 0 10px; font-style: normal; }
+  .lede { font-size: 20px; line-height: 1.5; max-width: 40ch; }
+  @media (min-width: 720px) { .lede { font-size: 22px; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 28px; }
+  .btn {
+    display: inline-block;
+    padding: 10px 18px;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { opacity: 1; background: var(--tint); }
+
+  /* Dictionary senses */
+  .senses { list-style: none; padding: 0; margin: 0; max-width: none; counter-reset: sense; }
+  .senses li {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+    margin: 0;
+  }
+  .senses li:last-child { border-bottom: 1px solid var(--rule); }
+  .senses li::before {
+    counter-increment: sense;
+    content: counter(sense);
+    font-family: var(--serif);
+    font-size: 24px;
+    line-height: 1.1;
+    color: var(--muted);
+  }
+  .senses b { font-weight: 600; }
+  .senses p { margin: 0; max-width: none; text-wrap: pretty; }
+
+  /* Steps */
+  .steps { list-style: none; padding: 0; margin: 0; max-width: none; counter-reset: step; }
+  .step {
+    display: grid;
+    gap: 20px;
+    padding: 36px 0;
+    border-top: 1px solid var(--rule);
+    margin: 0;
+  }
+  @media (min-width: 860px) { .step { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; } }
+  .step > * { min-width: 0; }
+  .step .n { font-family: var(--mono); font-size: 13px; color: var(--muted); display: block; margin-bottom: 12px; }
+  .step h3 { margin-bottom: 10px; }
+  .step p:last-child { margin-bottom: 0; }
+
+  /* Drawn UI: the page sample, tooltip, review card, glossary page, help page */
+  .figure { border: 1px solid var(--rule); background: var(--paper); }
+  .figure .bar {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden;
+  }
+  .figure .bar span { overflow: hidden; text-overflow: ellipsis; }
+  .figure .body { padding: 22px 20px; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  figure { margin: 0; min-width: 0; }
+
+  .sample { font-family: var(--serif); font-size: 21px; line-height: 1.5; margin: 0; max-width: none; }
+  .term {
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+  .term.lit { background: var(--mark); color: var(--mark-ink); text-decoration-color: var(--mark-ink); padding: 0 2px; }
+
+  .tip {
+    position: relative;
+    display: inline-block;
+    max-width: 300px;
+    margin-top: 18px;
+    padding: 12px 14px 13px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .tip::before, .tip::after {
+    content: "";
+    position: absolute;
+    left: 28px;
+    width: 10px; height: 10px;
+    transform: rotate(45deg);
+  }
+  .tip::before { top: -6px; background: var(--ink); }
+  .tip::after { top: -5px; background: var(--paper); }
+  .tip .t { display: block; font-family: var(--serif); font-size: 19px; margin-bottom: 4px; }
+  .lnk { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+  .tick { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; border: 1px solid var(--ink); padding: 2px; background: var(--ink); background-clip: content-box; }
+  .figure .btn { pointer-events: none; }
+  .tip .d { display: block; }
+
+  .setup .body { padding: 20px; }
+  .setup .field { display: flex; gap: 8px; align-items: stretch; margin-bottom: 22px; }
+  .setup .url { flex: 1; min-width: 0; border: 1px solid var(--ink); padding: 8px 10px; font-family: var(--mono); font-size: 14px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setup .field .btn { padding: 8px 14px; font-size: 14px; }
+  .setup .meter { height: 10px; border: 1px solid var(--ink); background: var(--paper); }
+  .setup .fill { height: 100%; width: 70%; background: var(--ink); animation: crawl linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+  .setup .stages { display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  @keyframes crawl { from { width: 4%; } to { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .setup .fill { animation: none; } }
+  @supports not (animation-timeline: view()) { .setup .fill { animation: none; } }
+
+  .card .body { padding: 20px; }
+  .card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .card .word { font-family: var(--serif); font-size: 30px; line-height: 1.1; }
+  .card .alias { font-size: 14px; color: var(--muted); margin: 2px 0 0; }
+  .card .def { font-size: 16px; margin: 0 0 14px; max-width: none; }
+  .card .src { border-top: 1px solid var(--rule); padding-top: 12px; margin: 0; }
+  .card .src .label { display: block; margin-bottom: 4px; }
+  .card .src q { font-family: var(--serif); font-size: 17px; line-height: 1.4; display: block; }
+  .card .src q::before, .card .src q::after { content: none; }
+  .card .src .where { font-size: 13px; color: var(--muted); display: block; margin-top: 4px; }
+  .card .pages { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 14px; }
+  .card .pages .label { display: block; margin-bottom: 6px; }
+  .card .pages ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .card .pages li { margin: 0; }
+  .card .foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 20px;
+    border-top: 1px solid var(--rule);
+    background: var(--tint);
+  }
+  .card .keys { display: flex; gap: 8px; }
+  .card kbd {
+    display: inline-block;
+    min-width: 2em; text-align: center;
+    padding: 2px 8px;
+    border: 1px solid var(--rule);
+    border-bottom-width: 2px;
+    background: var(--paper);
+    font-size: 12px;
+  }
+  .card .foot .btn { padding: 7px 14px; font-size: 14px; }
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    background: var(--mark);
+    color: var(--mark-ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .gloss .body { padding: 22px 20px 24px; }
+  .gloss .crumbs { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .gloss h4 { font-size: 34px; margin-bottom: 4px; }
+  .gloss .alias { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .gloss .p { margin: 0 0 14px; max-width: none; font-size: 16px; }
+  .gloss .rel { border-top: 1px solid var(--rule); padding-top: 12px; font-size: 15px; }
+  .gloss .rel .label { display: block; margin-bottom: 6px; }
+  .gloss .rel ul { list-style: none; padding: 0; margin: 0; }
+  .gloss .rel li { margin: 0 0 4px; }
+
+  .help .body { padding: 20px; }
+  .help .search {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--ink);
+    padding: 9px 12px;
+    font-size: 15px;
+    margin-bottom: 14px;
+  }
+  .help .search .caret { display: inline-block; width: 1px; height: 1.1em; background: var(--ink); }
+  .help .hit { padding: 10px 0; border-top: 1px solid var(--rule); }
+  .help .hit:last-child { border-bottom: 1px solid var(--rule); }
+  .help .hit .q { font-weight: 500; display: block; }
+  .help .hit .a { font-size: 15px; color: var(--muted); display: block; }
+
+  /* Figures stacked */
+  .figs { display: grid; gap: 28px; }
+  @media (min-width: 860px) { .figs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } }
+
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 12px 12px 0; border-top: 1px solid var(--rule); }
+  tr:last-child td { border-bottom: 1px solid var(--rule); }
+  th { font-weight: 500; }
+  thead th { font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 400; border-top: 0; padding-top: 0; }
+  td:last-child, th:last-child { padding-right: 0; }
+  td code { white-space: nowrap; }
+  .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cmp th:first-child, .cmp thead td { width: 22%; color: var(--muted); font-weight: 400; }
+  .cmp thead td { border-top: 0; padding-top: 0; }
+  .cmp td:nth-child(2) { font-weight: 500; }
+  .files td:first-child { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+
+  /* Get started */
+  .start ol { padding-left: 1.3em; }
+  .start li { margin-bottom: 0.6em; }
+  .start pre { margin: 12px 0 20px; }
+  .deploy { display: inline-block; line-height: 0; }
+  .deploy img { display: block; height: 32px; width: auto; }
+  .status {
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 0;
+    font-size: 15px;
+    max-width: var(--measure);
+  }
+  .status p { margin: 4px 0 0; }
+
+  footer.site { padding: 36px 0 56px; font-size: 14px; color: var(--muted); }
+  footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+  footer.site a { color: inherit; }
+  footer.site nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  footer.site nav a { display: inline-block; padding: 4px 0; }
+
+  /* Small screens */
+  @media (max-width: 480px) {
+    body { font-size: 16px; }
+    .sample { font-size: 19px; }
+    .card .word { font-size: 26px; }
+    .gloss h4 { font-size: 28px; }
+    .figure .body, .card .body { padding: 16px; }
+    pre { font-size: 12.5px; padding: 12px; }
+    .card .foot { padding: 12px 16px; }
+  }
+
+  /* FAQ page */
+  .faq-head { padding-bottom: 40px; }
+  .faq-head h1 { font-size: clamp(36px, 5vw, 52px); margin-bottom: 16px; }
+  .faq-head .lede { font-size: 18px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 20px; font-size: 15px; }
+  .toc a { display: inline-block; padding: 4px 0; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .faq section { padding: 44px 0; }
+  .faq h2 { margin-bottom: 8px; }
+  .faq h3 { font-size: 22px; margin: 32px 0 8px; max-width: var(--measure); }
+  .faq h3:first-of-type { margin-top: 24px; }
+  .faq pre { margin: 12px 0 20px; max-width: var(--measure); }
+  .faq .tablewrap { max-width: 800px; margin: 12px 0 16px; }
+  nav.top a[aria-current="page"] { text-decoration: underline; }
+  .start .status { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="#top">tooltips.<span class="tld">help</span></a>
+    <nav class="top" aria-label="Page">
+      <a href="#how">How it works</a>
+      <a href="#compare">Compare</a>
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap cols">
+    <div>
+      <div class="entry">
+        <h1 class="wordmark">tooltips.<span class="tld">help</span></h1>
+        <p class="pos">noun <span class="label">open source · Cloudflare Worker deploy</span></p>
+        <p class="lede">Quality help content for any website, readable by your users' favorite AI assistant too.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help/tree/main/packages/worker">Deploy to Cloudflare</a>
+        <a href="#how">How it works</a>
+      </div>
+    </div>
+    <figure>
+      <div class="figure">
+        <div class="bar"><span>example.com/shipping</span><span>your site</span></div>
+        <div class="body">
+          <p class="sample">Orders placed before 2pm ship in the same <span class="term lit">fulfillment window</span>.</p>
+          <div class="tip" role="group" aria-label="Fulfillment window">
+            <span class="t"><span class="lnk">Fulfillment window</span></span>
+            <span class="d">The time between when you place an order and when it leaves our warehouse.</span>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2>Free, and it runs in your account, not ours.</h2>
+    <ol class="senses">
+      <li><p><b>Free.</b> Apache-2.0, and the default models fit Cloudflare's free tier.</p></li>
+      <li><p><b>Yours.</b> One Worker in your account. No hosted service, no telemetry.</p></li>
+      <li><p><b>Any host.</b> WordPress, Shopify, Squarespace, a static site. One script tag.</p></li>
+      <li><p><b>Reviewed.</b> Models draft, you approve. Nothing unreviewed reaches a visitor.</p></li>
+      <li><p><b>Readable by assistants.</b> Every publish writes <code>llms.txt</code> and Markdown twins.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Four steps, from a URL to a script tag.</h2>
+    <ol class="steps">
+
+      <li class="step">
+        <div>
+          <span class="n">Step 1</span>
+          <h3>Crawl</h3>
+          <p>Type your site address. The Worker reads your pages, then models propose FAQs and the words worth defining. A 300-page site takes a few minutes.</p>
+        </div>
+        <figure>
+          <div class="figure setup">
+            <div class="bar"><span>Setup</span><span>&nbsp;</span></div>
+            <div class="body">
+              <div class="field" aria-hidden="true">
+                <span class="url">https://example.com</span>
+                <span class="btn">Crawl</span>
+              </div>
+              <div class="progress" role="img" aria-label="Crawl progress bar, filling as you scroll">
+                <div class="meter"><div class="fill"></div></div>
+                <div class="stages">
+                  <span>crawl</span><span>digest</span><span>FAQs</span><span>terms</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </li>
+
+      <li class="step">
+        <div>
+          <span class="n">Step 2</span>
+          <h3>Review</h3>
+          <p>One card per word, with a real sentence from your site. Keep or skip with the arrow keys, or edit in place.</p>
+        </div>
+        <figure>
+          <div class="figure card">
+            <div class="bar"><span>Review · words</span><span>1 of 6</span></div>
+            <div class="body">
+              <div class="head">
+                <div>
+                  <div class="word">Fulfillment window</div>
+                  <p class="alias">also: fulfillment windows</p>
+                </div>
+                <span class="badge">proposed</span>
+              </div>
+              <p class="def">The time between when you place an order and when it leaves our warehouse.</p>
+              <p class="src">
+                <span class="label">From your site</span>
+                <q>Orders placed before 2pm ship in the same <span class="term lit">fulfillment window</span>.</q>
+                <span class="where">Shipping · example.com/shipping</span>
+              </p>
+              <div class="pages">
+                <span class="label">Where it shows</span>
+                <ul>
+                  <li><span class="tick" aria-hidden="true"></span>Shipping</li>
+                  <li><span class="tick" aria-hidden="true"></span>FAQ</li>
+                  <li><span class="tick" aria-hidden="true"></span>Home</li>
+                </ul>
+              </div>
+            </div>
+            <div class="foot">
+              <div class="keys" aria-hidden="true"><kbd>←</kbd><span class="muted" style="font-size:13px">skip</span><kbd>→</kbd><span class="muted" style="font-size:13px">keep</span></div>
+              <div style="display:flex;gap:8px">
+                <span class="btn ghost" aria-hidden="true">Skip</span>
+                <span class="btn" aria-hidden="true">Keep</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </li>
+
+      <li class="step">
+        <div>
+          <span class="n">Step 3</span>
+          <h3>Publish</h3>
+          <p>One click writes the tooltips, the glossary pages, the help center with search, and the files assistants read.</p>
+        </div>
+        <pre class="keep" aria-label="What publish writes"><code>/glossary/*     one page per word
+/help/          FAQs, A to Z, search
+/llms.txt       index for assistants
+/llms-full.txt  the whole deck as text
+/glossary.json  the same as JSON</code></pre>
+      </li>
+
+      <li class="step">
+        <div>
+          <span class="n">Step 4</span>
+          <h3>Add one script tag</h3>
+          <p>Paste the tag the Install page shows you. WordPress sites get a small plugin that adds it for you.</p>
+        </div>
+        <pre aria-label="Script tag"><code>&lt;script src="https://tooltips-help.&lt;you&gt;.workers.dev/tooltips-help.js"
+  data-endpoint="https://tooltips-help.&lt;you&gt;.workers.dev"
+  defer&gt;&lt;/script&gt;</code></pre>
+      </li>
+
+    </ol>
+  </div>
+</section>
+
+<section id="visitors">
+  <div class="wrap">
+    <h2>Visitors get an underline, a tooltip, and a glossary page.</h2>
+    <div class="figs">
+      <figure>
+        <div class="figure">
+          <div class="bar"><span>On the page</span><span>&nbsp;</span></div>
+          <div class="body">
+            <p class="sample">Orders placed before 2pm ship in the same <span class="term">fulfillment window</span>. Sign up for a <span class="term">restock notice</span> on anything sold out.</p>
+          </div>
+        </div>
+        <figcaption>The first mention of each approved word.</figcaption>
+      </figure>
+      <figure>
+        <div class="figure">
+          <div class="bar"><span>On hover, focus or tap</span><span>&nbsp;</span></div>
+          <div class="body">
+            <p class="sample" style="margin-bottom:0">Sign up for a <span class="term lit">restock notice</span> on anything sold out.</p>
+            <div class="tip" role="group" aria-label="Restock notice">
+              <span class="t"><span class="lnk">Restock notice</span></span>
+              <span class="d">The email we send when an out-of-stock item is available again.</span>
+            </div>
+          </div>
+        </div>
+        <figcaption>Mouse, keyboard and touch all work.</figcaption>
+      </figure>
+      <figure>
+        <div class="figure gloss">
+          <div class="bar"><span>example.com/glossary/restock-notice</span><span>&nbsp;</span></div>
+          <div class="body">
+            <p class="crumbs">Glossary › R</p>
+            <h4>Restock notice</h4>
+            <p class="alias">also: restock notices</p>
+            <p class="p">The email we send when an out-of-stock item is available again.</p>
+            <div class="rel">
+              <span class="label">Related questions</span>
+              <ul>
+                <li><span class="lnk">How long does shipping take?</span></li>
+                <li><span class="lnk">Can I return an item?</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <figcaption>A static page in your site's own font and colors.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="personalization">
+  <div class="wrap cols">
+    <div>
+      <h2>Every word can have five framings. You approve all of them.</h2>
+      <p>Each framing says the same thing as the definition, for a different reader. Turn personalization on and rules or a small decision model pick one per visitor. The model only chooses. It never writes copy.</p>
+      <p>It is off by default, and with it off tooltips make no model calls. It works from a small first-party session record, and it reads no cookies and sets no identifiers.</p>
+      <p><a href="faq.html#what-is-personalization">How personalization works</a></p>
+    </div>
+    <pre class="keep" aria-label="The five framings"><code>plain   a first-time visitor
+value   why it matters to them
+trust   what your site states
+tech    precise detail
+resume  a returning visitor</code></pre>
+  </div>
+</section>
+
+<section id="assistants">
+  <div class="wrap cols">
+    <div>
+      <h2>Assistants get the same answers, as plain text.</h2>
+      <p>Every publish also writes the reviewed deck as text, so ChatGPT, Claude and the rest can quote your own words instead of guessing. No model in this path, and no chatbot on your site.</p>
+      <p><a href="faq.html#assistants">How the files reach your domain</a></p>
+    </div>
+    <pre aria-label="Files for assistants"><code>/llms.txt
+/llms-full.txt
+/glossary.json
+/help/index.md
+/glossary/index.md
+/glossary/&lt;term&gt;.md</code></pre>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <h2>Where it differs from a hosted service like Helpsite.</h2>
+    <div class="tablewrap">
+      <table class="cmp">
+        <thead><tr><td></td><th scope="col">tooltips.help</th><th scope="col">Hosted help-center tools</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Setup time</th><td>Deploy, enter your URL, review. Minutes before review begins.</td><td>Sign up, then write or import every article.</td></tr>
+          <tr><th scope="row">Price</th><td>Free. Fits Cloudflare's free tier for most small sites.</td><td>A monthly subscription.</td></tr>
+          <tr><th scope="row">Where your data lives</th><td>Your own Cloudflare account.</td><td>The vendor's servers.</td></tr>
+          <tr><th scope="row">Who writes the copy</th><td>Drafted from your pages. You approve every card.</td><td>You, in the vendor's editor.</td></tr>
+          <tr><th scope="row">Tooltips in your copy</th><td>Yes, on any host.</td><td>Usually a widget or a hosted site instead.</td></tr>
+          <tr><th scope="row">Personalized wording</th><td>Optional. A model picks one of five framings you approved. It never writes copy.</td><td>Not a help-center feature. Digital adoption tools sell role-based targeting separately.</td></tr>
+          <tr><th scope="row">Readable by AI assistants</th><td>On every publish.</td><td>Varies by vendor.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:12px">The right column describes hosted help-center products in general terms. Check any vendor's current pricing directly.</p>
+  </div>
+</section>
+
+<section id="start" class="start">
+  <div class="wrap cols">
+    <div>
+      <h2>Install one Worker in your own Cloudflare account.</h2>
+      <p><a class="deploy" href="https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help/tree/main/packages/worker"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a></p>
+      <ol>
+        <li><b>Open the admin</b> at your Worker's address and set a password.</li>
+        <li><b>Crawl</b> your site, then <b>Generate</b>.</li>
+        <li><b>Review</b> the cards.</li>
+        <li><b>Publish</b>, then add the script tag.</li>
+      </ol>
+      <p>Prefer a terminal? The CLI runs the same pipeline. <a href="faq.html#cli">CLI commands</a>.</p>
+    </div>
+    <div class="status">
+      <p><b>Status.</b> Builds and runs end to end on sample data. Not yet run against a live site or a real Cloudflare account. <a href="faq.html#status">Known gaps</a>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span><span class="wordmark" style="font-size:18px">tooltips.<span class="tld">help</span></span> · Apache-2.0</span>
+    <nav aria-label="Footer">
+      <a href="faq.html">FAQ</a>
+      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+      <a href="https://github.com/liminalprompt/tooltips-help/tree/main/docs">Docs</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>
