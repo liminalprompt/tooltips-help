@@ -1,4 +1,4 @@
-import type { Config } from "@tooltips-help/core";
+import { jsonFormat, type Config } from "@tooltips-help/core";
 import { requireToken } from "../state.js";
 
 /**
@@ -25,7 +25,7 @@ export class WorkersAI {
           { role: "system", content: system },
           { role: "user", content: user },
         ],
-        response_format: { type: "json_schema", json_schema: schema },
+        response_format: jsonFormat(schema),
       }),
     });
     if (!res.ok) throw new Error(`Workers AI ${model}: ${res.status} ${await res.text()}`);

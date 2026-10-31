@@ -1,4 +1,14 @@
 /** JSON schemas passed to Workers AI response_format so generation output is typed. */
+
+/**
+ * The response_format object for a Workers AI call. Models differ in what they expect under
+ * json_schema: most take the bare schema (type, properties, ...); the GLM family wants the
+ * OpenAI shape ({ name, schema }). Sending both keeps every model happy; unknown keys are ignored.
+ */
+export function jsonFormat(schema: object): { type: "json_schema"; json_schema: object } {
+  return { type: "json_schema", json_schema: { name: "output", schema, ...schema } };
+}
+
 const str = { type: "string" };
 const strArr = { type: "array", items: str };
 

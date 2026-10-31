@@ -27,7 +27,12 @@ export const ProfileSchema = z.object({
 
 export const ModelsSchema = z.object({
   /** One-time generation. Defaults keep a free-tier account working end to end. */
-  digest: z.string().default("@cf/zai-org/glm-5.3-flash"),
+  /**
+   * Digest: 131K context, free-plan eligible, and the cheapest JSON-capable model on Workers AI
+   * (about 5,500 neurons per million input tokens). glm-5.3-flash has 1M context but needs
+   * Workers Paid; set it here if you have that plan and a very large site.
+   */
+  digest: z.string().default("@cf/zai-org/glm-4.7-flash"),
   extract: z.string().default("@cf/openai/gpt-oss-120b"),
   copywrite: z.string().default("@cf/openai/gpt-oss-120b"),
   /** Opt-in quality tier for the copywriting pass. Needs Workers Paid plan. */

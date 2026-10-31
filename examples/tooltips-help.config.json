@@ -11,7 +11,7 @@
     "aiSearchInstance": "tooltips-help-search"
   },
   "models": {
-    "digest": "@cf/zai-org/glm-5.3-flash",
+    "digest": "@cf/zai-org/glm-4.7-flash",
     "extract": "@cf/openai/gpt-oss-120b",
     "copywrite": "@cf/openai/gpt-oss-120b",
     "copywriteQuality": "@cf/zai-org/glm-5.3",

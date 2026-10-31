@@ -98,11 +98,11 @@ Optional hooks so the decision layer knows about your customers, without this sc
 
 ## Models
 
-All run on Workers AI under your token. Defaults keep a free-tier account working end to end.
+All run on Workers AI under your token. Every default is available on the Workers Free plan; only the optional `--quality` model needs Workers Paid. A 200-page site's generate run is roughly 7,000 neurons against the 10,000-a-day free allowance; larger sites need a second day or Workers Paid. See [limits-and-costs.md](docs/limits-and-costs.md).
 
 | Step | Default | Notes |
 |---|---|---|
-| Digest | `@cf/zai-org/glm-5.3-flash` | 1M context, whole site in a few calls |
+| Digest | `@cf/zai-org/glm-4.7-flash` | 131K context, 40 pages per call, the cheapest JSON-capable model. `glm-5.3-flash` (1M context) is a drop-in if you have Workers Paid |
 | FAQs, terms | `@cf/openai/gpt-oss-120b` | JSON schema output |
 | Variants | `@cf/openai/gpt-oss-120b` | `--quality` swaps to `@cf/zai-org/glm-5.3` (Workers Paid) |
 | Decide | `@cf/cloudflare/clef-flash` | ~40 ms median, picks only |

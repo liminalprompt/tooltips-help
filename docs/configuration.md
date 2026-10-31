@@ -31,7 +31,7 @@ All model ids are Workers AI ids.
 
 | Key | Default | Used for |
 |---|---|---|
-| `digest` | `@cf/zai-org/glm-5.3-flash` | Per-page summaries and candidate terms. Large context so 40 pages fit per call. |
+| `digest` | `@cf/zai-org/glm-4.7-flash` | Per-page summaries and candidate terms. 131K context so 40 pages fit per call; free-plan eligible. `@cf/zai-org/glm-5.3-flash` (1M context) needs Workers Paid. |
 | `extract` | `@cf/openai/gpt-oss-120b` | FAQs, term definitions, brand extraction. |
 | `copywrite` | `@cf/openai/gpt-oss-120b` | The five framings per term. |
 | `copywriteQuality` | `@cf/zai-org/glm-5.3` | Used for framings when `generation.useQualityTier` is true or `--quality` is passed. Needs Workers Paid. |

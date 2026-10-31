@@ -1,6 +1,6 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import {
-  buildCandidates, runBrand, runDigest, runFaqs, runTerms, runVariants, chunk,
+  buildCandidates, runBrand, runDigest, runFaqs, runTerms, runVariants, chunk, jsonFormat,
   type CrawledPage, type Digest, type Faq, type JsonModel, type PipelineOpts, type Prompts, type Term,
 } from "@tooltips-help/core";
 import digestMd from "@tooltips-help/core/prompts/digest.md";
@@ -20,7 +20,7 @@ function bindingModel(env: Env): JsonModel {
     async json<T>(model: string, system: string, user: string, schema: object): Promise<T> {
       const r = (await env.AI.run(model as any, {
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
-        response_format: { type: "json_schema", json_schema: schema },
+        response_format: jsonFormat(schema),
         max_tokens: 8192,
       })) as { response?: unknown };
       const out = r.response;
