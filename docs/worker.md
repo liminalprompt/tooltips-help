@@ -19,6 +19,8 @@ Public runtime (CORS enabled, see `ALLOWED_ORIGINS`):
 | GET | `/glossary/*`, `/help/*` | Published pages and their Markdown twins from KV. A path without a trailing slash or extension redirects to the slash form. 404 before publish. |
 | GET | `/` | Redirects to the help center (or glossary) once published; a short setup note before that. |
 
+Every path is root-relative, so the Worker serves the same pages on its workers.dev address, on a custom domain like `help.example.com`, or on a folder of the site's own domain when `example.com/help/*` (and the glossary and agent-file paths) are routed to it. In the folder case the owner sets `pagesOrigin` so links in the agent files and the admin use the site's domain; the help center page still calls the Worker's own origin for `/help-bundle` and `/search`, so the runtime routes never need routing. Never route `/` or `/*` of the main domain: the root redirect would take over the homepage.
+
 Admin (gated, see Auth):
 
 | Method | Path | Does |

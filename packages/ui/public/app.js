@@ -150,6 +150,7 @@ async function renderSetup() {
     renderInstallCheck(r); await refreshStatus(); renderOverview();
   };
   $("#links").innerHTML = [st.helpUrl && `<a href="${st.helpUrl}" target="_blank" rel="noopener">help center</a>`, st.glossaryUrl && `<a href="${st.glossaryUrl}" target="_blank" rel="noopener">glossary</a>`].filter(Boolean).join(" · ");
+  renderPagesHome(st);
 
   const ag = st.agents;
   const agStep = $("#step-agents");
@@ -177,6 +178,48 @@ async function renderSetup() {
   }
   if (busy) startPolling(); else clearInterval(pollTimer);
 }
+/** "Where the pages live": optional site origin the help center, glossary and llms.txt are routed to. */
+function renderPagesHome(st) {
+  const box = $("#pages-home");
+  box.hidden = !st.site;
+  if (box.hidden) return;
+  const cfg = state.config || {};
+  const current = cfg.pagesOrigin || "";
+  const input = $("#pages-input");
+  input.value = current;
+  $("#pages-clear").hidden = !current;
+  const help = cfg.help?.enabled !== false ? cfg.help?.basePath || "/help" : null;
+  const gl = cfg.glossaryPages?.enabled ? cfg.glossaryPages.basePath || "/glossary" : null;
+  const agents = cfg.agents?.enabled !== false;
+  const routes = $("#pages-routes");
+  if (current) {
+    const host = current.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const zone = host.split(".").slice(-2).join(".");
+    const pats = [help && `${help}/*`, gl && `${gl}/*`, ...(agents ? ["/llms.txt", "/llms-full.txt", "/glossary.json"] : [])].filter(Boolean);
+    routes.hidden = false;
+    routes.querySelector("code").textContent = `routes = [\n${pats.map((p) => `  { pattern = "${host}${p}", zone_name = "${zone}" },`).join("\n")}\n]`;
+    $("#pages-note").textContent = `Links in llms.txt and the admin now use ${host}. The domain must be proxied through Cloudflare. Add these routes to wrangler.toml and redeploy, or add them under Settings > Domains and Routes. Publish again after changing this.`;
+  } else {
+    routes.hidden = true;
+    $("#pages-note").textContent = `Pages are at ${st.origin}${help || ""}/. Enter your site address to serve them from a folder on your own domain instead.`;
+  }
+  $("#pages-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const v = input.value.trim().replace(/\/$/, "");
+    if (!v) return;
+    let u; try { u = new URL(v); } catch { return status("That doesn't look like a web address."); }
+    if (u.pathname !== "/") return status("Enter just the site address, like https://example.com. The folder comes from the help center's base path.");
+    state.config.pagesOrigin = u.origin;
+    await api.put("config", state.config);
+    await refreshStatus(); renderSetup(); status("Saved. Publish to update the links.");
+  };
+  $("#pages-clear").onclick = async () => {
+    delete state.config.pagesOrigin;
+    await api.put("config", state.config);
+    await refreshStatus(); renderSetup(); status("Saved. Publish to update the links.");
+  };
+}
+
 function renderInstallCheck(r) {
   const el = $("#install-check");
   if (!r) return (el.innerHTML = "");

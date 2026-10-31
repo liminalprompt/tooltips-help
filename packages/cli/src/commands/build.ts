@@ -64,8 +64,9 @@ export async function build() {
   }
 
   if (cfg.agents.enabled) {
-    // Origin is unknown until deploy; files use a placeholder the deploy step can rewrite, or the owner hosts them at the root.
-    const origin = `https://${cfg.cloudflare.workerName}.workers.dev`;
+    // Where the pages are public: pagesOrigin when the owner routes them onto the site's domain, else the Worker's
+    // workers.dev address (unknown until deploy, so a guess the owner can fix by setting pagesOrigin).
+    const origin = (cfg.pagesOrigin ?? `https://${cfg.cloudflare.workerName}.workers.dev`).replace(/\/$/, "");
     const files = renderAgentFiles(bundle, { origin, siteUrl: cfg.site.url, helpBase: cfg.help.enabled ? cfg.help.basePath : undefined, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, summary: cfg.agents.summary });
     mkdirSync("dist/agents", { recursive: true });
     for (const f of files) { const abs = join("dist/agents", f.path); mkdirSync(dirname(abs), { recursive: true }); writeFileSync(abs, f.content); }

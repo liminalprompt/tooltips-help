@@ -42,7 +42,9 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
   const files: OutFile[] = [];
   if (cfg.glossaryPages.enabled) files.push(...renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath));
   if (cfg.help.enabled) files.push(...renderHelpFiles(bundle, brand, { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, scriptSrc: `${origin}/tooltips-help.js`, endpoint: origin }));
-  if (cfg.agents.enabled) files.push(...renderAgentFiles(bundle, { origin, siteUrl: cfg.site.url, helpBase: cfg.help.enabled ? cfg.help.basePath : undefined, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, summary: cfg.agents.summary }));
+  // Links inside the agent files point at wherever the pages are public: the site's own domain when routed there, else this Worker.
+  const pagesOrigin = (cfg.pagesOrigin ?? origin).replace(/\/$/, "");
+  if (cfg.agents.enabled) files.push(...renderAgentFiles(bundle, { origin: pagesOrigin, siteUrl: cfg.site.url, helpBase: cfg.help.enabled ? cfg.help.basePath : undefined, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, summary: cfg.agents.summary }));
   const oldIndex = (await env.CACHE.get<string[]>("pages:index", "json")) ?? [];
   for (const f of files) await env.CACHE.put(`page:${f.path}`, f.content, { metadata: { contentType: f.contentType } });
   for (const base of [cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : null, cfg.help.enabled ? cfg.help.basePath : null]) {

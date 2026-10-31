@@ -122,6 +122,15 @@
       </div>
     </section>
 
+    <section class="setrow" id="pages-home" hidden>
+      <div><h2>Where the pages live</h2><p class="why">By default the help center and glossary are on this Worker's address. If your domain is on Cloudflare, you can serve them on it instead, as a folder like <code>example.com/help/</code>.</p></div>
+      <div class="body">
+        <form class="row" id="pages-form" style="max-width:460px"><input type="url" id="pages-input" placeholder="https://example.com" aria-label="Site address the pages are served from"><button type="submit" class="btn quiet">Save</button><button type="button" class="btn quiet" id="pages-clear" hidden>Use the Worker address</button></form>
+        <p class="step-note" id="pages-note"></p>
+        <pre id="pages-routes" hidden><code></code></pre>
+      </div>
+    </section>
+
     <section class="setrow" id="never">
       <div><h2>Never show on</h2><p class="why">Paths where no tooltip ever appears, whatever the word. Globs allowed.</p></div>
       <div class="body">

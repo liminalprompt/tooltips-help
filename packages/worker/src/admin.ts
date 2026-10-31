@@ -34,8 +34,11 @@ export async function adminApi(req: Request, env: Env, url: URL, authVia: "acces
     const [pages, terms, faqs, bundle] = await Promise.all([getState<unknown[]>(env, "pages"), getState<unknown[]>(env, "terms"), getState<unknown[]>(env, "faqs"), env.CACHE.get("bundle")]);
     const [crawl, generate, pub] = await Promise.all([getJob(env, "crawl"), getJob(env, "generate"), getJob(env, "publish")]);
     const install = await env.CACHE.get<{ ok: boolean; checkedAt: string; reason: string }>("install:check", "json");
+    // Where the public reaches the pages: the site's own domain when the owner routed the paths there, else this Worker.
+    const pagesHome = (cfg?.pagesOrigin ?? origin).replace(/\/$/, "");
     return json({
       mode: "worker", origin,
+      pagesOrigin: cfg?.pagesOrigin ?? null,
       auth: authVia,
       install,
       site: cfg?.site ?? null,
@@ -43,11 +46,11 @@ export async function adminApi(req: Request, env: Env, url: URL, authVia: "acces
       jobs: { crawl, generate, publish: pub },
       search: !!env.HELP_SEARCH, analytics: !!env.ANALYTICS_SQL,
       snippet: `<script src="${origin}/tooltips-help.js" data-endpoint="${origin}" defer></script>`,
-      helpUrl: cfg?.help.enabled ? `${origin}${cfg.help.basePath}/` : null,
-      glossaryUrl: cfg?.glossaryPages.enabled ? `${origin}${cfg.glossaryPages.basePath}/` : null,
+      helpUrl: cfg?.help.enabled ? `${pagesHome}${cfg.help.basePath}/` : null,
+      glossaryUrl: cfg?.glossaryPages.enabled ? `${pagesHome}${cfg.glossaryPages.basePath}/` : null,
       agents: cfg?.agents.enabled ? {
-        llms: `${origin}/llms.txt`, llmsFull: `${origin}/llms-full.txt`, feed: `${origin}/glossary.json`,
-        robots: robotsSnippet(origin, cfg.agents.signals),
+        llms: `${pagesHome}/llms.txt`, llmsFull: `${pagesHome}/llms-full.txt`, feed: `${pagesHome}/glossary.json`,
+        robots: robotsSnippet(pagesHome, cfg.agents.signals),
         signals: cfg.agents.signals,
         siteRoot: cfg.site.url ? new URL(cfg.site.url).origin : null,
       } : null,

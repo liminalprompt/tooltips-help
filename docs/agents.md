@@ -19,9 +19,10 @@ All of these are served by the Worker from KV with `Access-Control-Allow-Origin:
 
 ## Root placement
 
-Assistants look for `llms.txt` at the root of the site's own domain. The Worker serves it at its own origin (and at a custom domain such as `help.example.com` if one is attached), which is not the site root for a site hosted elsewhere. Three ways to bridge that, shown on the Setup tab:
+Assistants look for `llms.txt` at the root of the site's own domain. The Worker serves it at its own origin (and at a custom domain such as `help.example.com` if one is attached), which is not the site root for a site hosted elsewhere. Four ways to bridge that, shown on the Setup tab:
 
-- Domain on Cloudflare: a redirect rule from `/llms.txt` and `/llms-full.txt` to the Worker's URLs.
+- Domain on Cloudflare, best: route `/llms.txt`, `/llms-full.txt` and `/glossary.json` on the main domain to the Worker (alongside `/help/*` and `/glossary/*`) and set `pagesOrigin` under "Where the pages live". The files are then served at the real root and every link inside them uses the site's domain.
+- Domain on Cloudflare, no routes: a redirect rule from `/llms.txt` and `/llms-full.txt` to the Worker's URLs.
 - WordPress on another host: an llms.txt plugin pointed at the Worker URL, or two `.htaccess` lines the Setup tab generates.
 - Anything else: copy the two files to the root after each publish.
 

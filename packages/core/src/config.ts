@@ -79,6 +79,13 @@ export const ConfigSchema = z.object({
     basePath: z.string().default("/glossary"),
     outDir: z.string().default("./dist/glossary"),
   }).default({}),
+  /**
+   * Where visitors reach the published pages (help center, glossary, llms.txt) when that is not
+   * the Worker itself: `https://example.com` once `/help/*` and friends are routed to the Worker
+   * on the site's own domain. Links in llms.txt, glossary.json and the admin use it. The pages
+   * themselves are served wherever the request arrives, so leaving it unset keeps the Worker URL.
+   */
+  pagesOrigin: z.string().url().optional(),
   /** Static help center page: search over FAQs and glossary, grouped FAQs, A to Z terms. */
   help: z.object({
     enabled: z.boolean().default(true),

@@ -39,15 +39,22 @@ Then:
 
 Your site does not need to be on Cloudflare. WordPress, Shopify, Squarespace, a static host, anything publicly reachable. The Worker crawls it over plain HTTP, the tooltips are one script tag, and the pages and search run from the Worker. The Cloudflare account is only where the Worker lives. The crawl is blocked only by a login wall or bot protection on your site; for those, use the CLI's local crawler.
 
-### Put the help center on your own subdomain
+### Put the help center on your own domain
 
-By default the help center and glossary are at `https://<your-worker>.workers.dev/help/` and `/glossary/`. To serve them at `help.example.com` instead:
+By default the help center and glossary are at `https://<your-worker>.workers.dev/help/` and `/glossary/`. Two ways to move them onto your domain. Both are commented examples in `wrangler.toml`.
+
+**A subdomain, `help.example.com`.** Works with any registrar and any host for the site itself.
 
 1. In Cloudflare, add the domain `example.com` to your account if it is not there already (DNS only; you can keep hosting wherever it is), or use a domain already on Cloudflare.
-2. In `wrangler.toml`, uncomment the `routes` line and set the pattern to `help.example.com`, then redeploy. Cloudflare creates the DNS record and certificate for you. From the dashboard: Workers > your Worker > Settings > Domains and Routes > Add custom domain.
+2. In `wrangler.toml`, uncomment the custom-domain `routes` line and set the pattern to `help.example.com`, then redeploy. Cloudflare creates the DNS record and certificate for you. From the dashboard: Workers > your Worker > Settings > Domains and Routes > Add custom domain.
 3. Visiting `help.example.com` lands on the help center. The glossary is at `help.example.com/glossary/`.
 
-If the domain is on Cloudflare, you can go further and route `/help/*` and `/glossary/*` on the main domain to the Worker, so the pages live at `example.com/help/`.
+**A folder on the main domain, `example.com/help/`.** Needs the domain proxied through Cloudflare (orange cloud). The Worker takes only the paths you route to it; the rest of the site is untouched.
+
+1. In `wrangler.toml`, uncomment the folder `routes` block: `/help/*`, `/glossary/*`, and the three agent files `/llms.txt`, `/llms-full.txt`, `/glossary.json`. Redeploy. The same routes can be added from the dashboard under Domains and Routes.
+2. On the admin's Setup tab, under "Where the pages live", enter `https://example.com` and publish again. Links inside `llms.txt` and `glossary.json`, and the help and glossary links in the admin, now point at your domain. The tooltips and search keep calling the Worker's own address, so nothing else changes.
+
+With the folder option, `llms.txt` sits at the root of your real domain, which is where assistants look for it, so no redirect rule or plugin is needed for that.
 
 ### Developer path: the CLI
 

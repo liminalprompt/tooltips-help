@@ -49,9 +49,25 @@ binding = "ANALYTICS_SQL"
 binding = "HELP_SEARCH"
 instance_name = "tooltips-help-search"
 
-# Optional: serve the help center and glossary on your own subdomain (any registrar; the site
-# itself can be hosted anywhere). Add a CNAME for help.example.com, then uncomment:
+# Optional: serve the help center and glossary on your own domain. Two ways; pick one.
+#
+# A. A subdomain (any registrar; the site itself can be hosted anywhere). The Worker owns the
+#    whole hostname and Cloudflare creates the DNS record and certificate:
 # routes = [{ pattern = "help.example.com", custom_domain = true }]
+#
+# B. A folder on the main domain, so the pages live at example.com/help/. The domain must be
+#    proxied through Cloudflare. Only the listed paths go to the Worker; everything else on the
+#    domain stays with your site. Then set "Where the pages live" on the admin's Setup tab (or
+#    `pagesOrigin` in the config) to https://example.com so links in llms.txt point there.
+#    Match the patterns to help.basePath and glossaryPages.basePath if you changed them.
+# routes = [
+#   { pattern = "example.com/help/*",        zone_name = "example.com" },
+#   { pattern = "example.com/glossary/*",    zone_name = "example.com" },
+#   { pattern = "example.com/llms.txt",      zone_name = "example.com" },
+#   { pattern = "example.com/llms-full.txt", zone_name = "example.com" },
+#   { pattern = "example.com/glossary.json", zone_name = "example.com" },
+# ]
+#    Do not route "example.com/*" or "example.com/": the Worker would take over the homepage.
 
 [vars]
 PER_PAGE_CAP = "6"

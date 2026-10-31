@@ -66,6 +66,7 @@
       "preferredFraming": "trust"
     }
   ],
+  "pagesOrigin": "https://example.com",
   "help": {
     "enabled": true,
     "basePath": "/help",
