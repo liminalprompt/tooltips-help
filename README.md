@@ -4,9 +4,9 @@ Crawls a website, proposes a list of terms its visitors may not know plus a set 
 
 Landing page: [marketing/site/index.html](marketing/site/index.html). Docs for developers are in [docs/](docs/). Start with [docs/architecture.md](docs/architecture.md). Crawl your site, generate FAQs and a glossary, review every word, then deploy to **your own Cloudflare account**. No hosted service, no telemetry, no vendor key other than Cloudflare's.
 
-- **Rendering:** a 5 KB client over [Floating UI](https://floating-ui.com) with the WAI-ARIA tooltip pattern.
-- **Content:** generated once at setup from a crawl of your pages, using Workers AI models with JSON-schema output. Every term, definition, and variant is reviewed in a local UI before it ships.
-- **Personalization:** a decision model ([Clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)) picks which of five pre-approved framings to show. It never writes copy. Cheaper tiers (rules, a tiny in-browser model) handle most traffic so the model is the exception.
+- **Rendering:** a client of about 25 KB minified, built on [Floating UI](https://floating-ui.com) with the WAI-ARIA tooltip pattern.
+- **Content:** generated once at setup from a crawl of your pages, using Workers AI models with JSON-schema output. Every term, definition, and variant is reviewed in the admin or the CLI's local UI before it ships.
+- **Personalization:** a decision model ([Clef-flash](https://developers.cloudflare.com/workers-ai/models/clef-flash/)) picks which of five pre-approved framings to show. It never writes copy. Off by default. Profile rules can settle a decision without a model, and a tiny in-browser model has a slot but no trainer yet.
 - **Glossary pages:** optional static, branded `/glossary/*` pages with `DefinedTerm` structured data, styled from tokens extracted from your own site.
 - **Help center:** a static `/help/` page with FAQs by topic, an A to Z glossary, and search that only returns reviewed answers. Retrieval runs on AI Search in your account; Clef-flash picks the best answer or says there isn't one. Unanswered searches show up in stats as new FAQ candidates.
 - **Readable by assistants:** every publish also writes `llms.txt`, `llms-full.txt`, a JSON feed, and Markdown twins of every page, so the assistants customers already use can quote the business's own reviewed answers. See [docs/agents.md](docs/agents.md).
@@ -19,7 +19,7 @@ crawl ──► digest ──► FAQs ──► terms + definitions ──► 5 
                                                                                           │
    browser ◄── /bundle ──────────────────────────── Worker (your account) ◄───────────────┘
    hover   ──► /decide { compact session state } ──► rules → local model → Clef-flash → variant
-   dwell/click ──► /events ──► KV (yours) ──► later: train local model
+   dwell/click ──► /events ──► Analytics Engine (yours) ──► later: train local model
 ```
 
 ## Install: one Worker in your own Cloudflare account
@@ -30,10 +30,10 @@ The button creates the Worker and provisions everything it binds to: KV, two Wor
 
 Then:
 
-1. **Open the admin** at `https://<your-worker>.workers.dev/admin`. The first visit asks you to set a password; after that it is required. (If you put Cloudflare Access in front of `/admin*` and `/api*`, it is honored automatically and no password is asked.)
-2. **Type your site address**, click Crawl, then Generate. Both run as Workflows inside your account; the Setup tab shows progress. A 300-page site takes a few minutes.
+1. **Open the admin** at `https://<your-worker>.workers.dev/admin`. The first visit asks you to set a password; after that it is required. The claim page works for 30 minutes after the Worker's first request; delete the `admin:boot` key in KV to reopen it, or set an `ADMIN_PASSWORD` secret. (Cloudflare Access is the better choice for teams, and no password is asked: enable it on the Worker from the dashboard, or run it as a Zero Trust application with `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` set so the Worker can verify the token. See [docs/worker.md](docs/worker.md) under Auth.)
+2. **Type your site address**, click Crawl, then Generate. Both run as Workflows inside your account; the admin's Install page shows progress. A 300-page site takes a few minutes.
 3. **Review** the cards. Keep, skip, edit.
-4. **Publish.** One click updates the tooltips, the glossary pages, the help center, the search index, and the files assistants read. The Setup tab then shows the one script tag to add to your site, a "Check my site" button that confirms it is there, and a WordPress plugin download that adds the tag for you.
+4. **Publish.** One click updates the tooltips, the glossary pages, the help center, the search index, and the files assistants read. The Install page then shows the one script tag to add to your site, a "Check my site" button that confirms it is there, and a WordPress plugin download that adds the tag for you.
 
 ### Works with any site
 
@@ -52,7 +52,7 @@ By default the help center and glossary are at `https://<your-worker>.workers.de
 **A folder on the main domain, `example.com/help/`.** Needs the domain proxied through Cloudflare (orange cloud). The Worker takes only the paths you route to it; the rest of the site is untouched.
 
 1. In `wrangler.toml`, uncomment the folder `routes` block: `/help/*`, `/glossary/*`, and the three agent files `/llms.txt`, `/llms-full.txt`, `/glossary.json`. Redeploy. The same routes can be added from the dashboard under Domains and Routes.
-2. On the admin's Setup tab, under "Where the pages live", enter `https://example.com` and publish again. Links inside `llms.txt` and `glossary.json`, and the help and glossary links in the admin, now point at your domain. The tooltips and search keep calling the Worker's own address, so nothing else changes.
+2. On the admin's Install page, under "Where the pages live", enter `https://example.com` and publish again. Links inside `llms.txt` and `glossary.json`, and the help and glossary links in the admin, now point at your domain. The tooltips and search keep calling the Worker's own address, so nothing else changes.
 
 With the folder option, `llms.txt` sits at the root of your real domain, which is where assistants look for it, so no redirect rule or plugin is needed for that.
 
@@ -75,7 +75,7 @@ tooltips-help deploy
 Then add to your site:
 
 ```html
-<script src="/tooltips-help.js" data-endpoint="https://tooltips-help.<you>.workers.dev" defer></script>
+<script src="https://tooltips-help.<you>.workers.dev/tooltips-help.js" data-endpoint="https://tooltips-help.<you>.workers.dev" defer></script>
 ```
 
 Optional hooks so the decision layer knows about your customers, without this script ever reading your cookies:
@@ -123,7 +123,7 @@ Set per profile in config. Level 0 never calls a model.
 |---|---|
 | 0 | Default definition only |
 | 1 | Rules pick the profile's preferred framing |
-| 2 | In-browser logistic model (once trained from your own events) |
+| 2 | In-browser logistic model. No trainer exists yet, so this behaves like level 1 |
 | 3 | Clef-flash decides, cached per session and term |
 
 ## Glossary size
@@ -134,7 +134,7 @@ The CLI suggests a size from the crawl: roughly one term per 2.5 pages, bounded 
 
 - Session state is first-party, compact, stored in one `localStorage` key, and sent only to your Worker.
 - The client never reads cookies. Customer or cart state comes only from hooks you provide.
-- Events (dwell, click) go to your KV. Nothing is collected centrally.
+- Events (dwell, click) go to your Analytics Engine dataset. Nothing is collected centrally.
 - Variants are generated and reviewed by you; the decision model can only choose among them.
 
 ## Try the review UI without a crawl

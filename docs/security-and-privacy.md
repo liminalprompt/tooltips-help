@@ -2,7 +2,7 @@
 
 ## What runs where
 
-Everything runs in the site owner's Cloudflare account: the Worker, KV, Workflows, Analytics Engine, AI Search, and all Workers AI calls. The project has no servers of its own and no telemetry. The Worker makes outbound requests only to the owner's site during a crawl.
+Everything runs in the site owner's Cloudflare account: the Worker, KV, Workflows, Analytics Engine, AI Search, and all Workers AI calls. The project has no servers of its own and no telemetry. The Worker makes outbound requests only to the owner's site, during setup and for the install and `llms.txt` checks, plus the team's public keys at Cloudflare when Access runs as a Zero Trust application.
 
 ## What is collected from visitors
 
@@ -10,7 +10,7 @@ Per tooltip interaction: term id, event type, framing, decision source, page pat
 
 The client keeps one `localStorage` record: visit count, pages this session, last-seen time, first referrer hostname, first `utm_campaign`. It sends a derived session summary with `/decide`. It does not read cookies, set identifiers, or fingerprint. `knownCustomer` and `cartState` exist only if the site supplies them through hooks.
 
-Search queries are the most sensitive thing stored. They are normalized (lowercased, whitespace collapsed) and cut at 200 characters, and they live in Analytics Engine for three months. `help.searchLog` (Setup tab, "Search logging") controls what is written: `queries` (default) keeps the text so unanswered questions surface as FAQ candidates, `counts` records only that a search hit or missed, `none` records nothing. The three-month retention is Analytics Engine's own and cannot be shortened per dataset, so a site that must not keep visitor text should choose `counts` or `none`.
+Search queries are the most sensitive thing stored. They are normalized (lowercased, whitespace collapsed) and cut at 200 characters, and they live in Analytics Engine for three months. `help.searchLog` (Install page, "Search logging") controls what is written: `queries` (default) keeps the text so unanswered questions surface as FAQ candidates, `counts` records only that a search hit or missed, `none` records nothing. The three-month retention is Analytics Engine's own and cannot be shortened per dataset, so a site that must not keep visitor text should choose `counts` or `none`.
 
 ## The admin surface
 

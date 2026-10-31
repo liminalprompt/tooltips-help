@@ -20,7 +20,7 @@ connect-src 'self' https://tooltips-help.<you>.workers.dev;
 style-src   'self' 'unsafe-inline';
 ```
 
-`script-src` covers the script tag, `connect-src` covers the fetches (`/bundle`, `/decide`, `/events`, and `/help-bundle` and `/search` on the help center page). The script injects one `<style>` element for the tooltip, so `style-src` must allow inline styles; if the site uses nonces, add the same nonce to the script tag and the script will not need `'unsafe-inline'` for its own tag, but the injected style still does. Use the custom domain instead of the workers.dev name if you attached one. Pages served by the Worker itself (the help center and glossary) send no CSP.
+`script-src` covers the script tag, `connect-src` covers the fetches (`/bundle`, `/decide`, `/events`, and `/help-bundle` and `/search` on the help center page). The script injects one `<style>` element for the tooltip, so `style-src` must allow inline styles, unless the site uses nonces: put the same nonce on the script tag and the script copies it to that element, so `style-src` needs the nonce instead of `'unsafe-inline'`. Use the custom domain instead of the workers.dev name if you attached one. Pages served by the Worker itself (the help center and glossary) send no CSP.
 
 ## What it does on load
 

@@ -21,7 +21,7 @@ Which models the free plan can run matters as much as the rates. Cloudflare's pr
 
 ## Runtime cost
 
-With personalization off: zero model calls. Costs are Workers requests, KV reads, and Analytics writes, all within free limits for a site with a few thousand visitors a day.
+With personalization off: tooltips make no model calls. Help search still makes a Clef-flash call when retrieval alone cannot settle a query. Other costs are Workers requests, KV reads, and Analytics writes, all within free limits for a site with a few thousand visitors a day.
 
 With Clef-flash on: one call per term per session shape, cached 30 minutes. Clef-flash is $0.038 per million input tokens and a decision request is a few hundred tokens. Search picks are similar and cached per query for an hour.
 

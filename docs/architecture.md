@@ -45,7 +45,7 @@ visitor loads site:
         search  POST /search             (AI Search retrieval -> Clef picks or declines)
 ```
 
-Every arrow stays inside the owner's Cloudflare account. The only outbound traffic is the Worker fetching the owner's own site during a crawl.
+Every arrow stays inside the owner's Cloudflare account. The only outbound traffic is the Worker fetching the owner's own site, during setup and for the install and `llms.txt` checks, plus the team's public keys at Cloudflare when Access runs as a Zero Trust application.
 
 ## The three things that are deliberately separate
 

@@ -59,7 +59,7 @@ dist/
 - `GET/PUT /api/config`,
 - `GET /api/stats` which calls the Analytics Engine SQL REST API with the token.
 
-It does not implement `/api/status`, which is how the UI knows it is talking to the CLI and hides the Setup tab.
+It does not implement `/api/status`, which is how the UI knows it is talking to the CLI and hides the setup steps on the Install page.
 
 ## Differences from the hosted admin
 

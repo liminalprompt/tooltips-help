@@ -81,7 +81,7 @@ Free-plan KV allows 1,000 writes a day. Publishing writes one key per page plus 
 
 `GenerateWorkflow` (params `{ quality? }`): steps `digest`, `faqs`, `terms`, then `variants k/n` ten terms per step, then `brand`. Each step reads what it needs from KV and writes its result back, so a retried step is idempotent. Model calls use the `AI` binding with `response_format: { type: "json_schema" }` and the schemas in `packages/core/src/schemas.ts`.
 
-Both wrap their body so a thrown error is written to the job record before the Workflow fails. The Setup tab polls `/api/status` every 3 seconds while a job is running.
+Both wrap their body so a thrown error is written to the job record before the Workflow fails. The Install page polls `/api/status` every 3 seconds while a job is running.
 
 ## Publish
 

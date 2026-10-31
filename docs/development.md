@@ -50,7 +50,7 @@ pnpm build
 npx wrangler dev --port 8787 --local
 ```
 
-Then `http://localhost:8787/admin/`. The first visit asks you to set a password, same as production. KV, Workflows, and assets run locally. With `--local`, the `AI` binding throws when called, so Generate fails fast (and says so on the Setup tab); the crawl, review, publish, pages, auth, install check, and plugin download all work. Without `--local`, wrangler tries to open a remote preview session for the AI binding, which does not currently start for this Worker's binding set; use the CLI with a token if you need to run Generate from a laptop.
+Then `http://localhost:8787/admin/`. The first visit asks you to set a password, same as production. KV, Workflows, and assets run locally. With `--local`, the `AI` binding throws when called, so Generate fails fast (and says so on the Install page); the crawl, review, publish, pages, auth, install check, and plugin download all work. Without `--local`, wrangler tries to open a remote preview session for the AI binding, which does not currently start for this Worker's binding set; use the CLI with a token if you need to run Generate from a laptop.
 
 Useful during dev: `wrangler dev` exposes a local explorer at `/cdn-cgi/local/explorer/api` for inspecting KV and Workflow instances.
 

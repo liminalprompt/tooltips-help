@@ -64,7 +64,7 @@ How the suggestion is computed is in `suggestGlossarySize` in `packages/core/src
 
 ## `pagesOrigin`
 
-Top-level, optional. The origin visitors use for the published pages when it is not the Worker: `https://example.com` once `/help/*`, `/glossary/*` and the agent files are routed to the Worker on the site's own domain. Links in `llms.txt`, `llms-full.txt`, `glossary.json`, the Markdown twins, the robots snippet and the admin's help and glossary links use it. The pages are served wherever the request arrives, and the help center keeps calling the Worker's own address for search, so leaving it unset keeps everything on the Worker URL. Set from the admin's Setup tab under "Where the pages live". Must be an origin only, no path: the folder comes from `help.basePath` and `glossaryPages.basePath`.
+Top-level, optional. The origin visitors use for the published pages when it is not the Worker: `https://example.com` once `/help/*`, `/glossary/*` and the agent files are routed to the Worker on the site's own domain. Links in `llms.txt`, `llms-full.txt`, `glossary.json`, the Markdown twins, the robots snippet and the admin's help and glossary links use it. The pages are served wherever the request arrives, and the help center keeps calling the Worker's own address for search, so leaving it unset keeps everything on the Worker URL. Set from the admin's Install page under "Where the pages live". Must be an origin only, no path: the folder comes from `help.basePath` and `glossaryPages.basePath`.
 
 ## `help`
 

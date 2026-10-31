@@ -19,18 +19,18 @@ All of these are served by the Worker from KV with `Access-Control-Allow-Origin:
 
 ## Root placement
 
-Assistants look for `llms.txt` at the root of the site's own domain. The Worker serves it at its own origin (and at a custom domain such as `help.example.com` if one is attached), which is not the site root for a site hosted elsewhere. Four ways to bridge that, shown on the Setup tab:
+Assistants look for `llms.txt` at the root of the site's own domain. The Worker serves it at its own origin (and at a custom domain such as `help.example.com` if one is attached), which is not the site root for a site hosted elsewhere. Four ways to bridge that, shown on the Install page:
 
 - Domain on Cloudflare, best: route `/llms.txt`, `/llms-full.txt` and `/glossary.json` on the main domain to the Worker (alongside `/help/*` and `/glossary/*`) and set `pagesOrigin` under "Where the pages live". The files are then served at the real root and every link inside them uses the site's domain.
 - Domain on Cloudflare, no routes: a redirect rule from `/llms.txt` and `/llms-full.txt` to the Worker's URLs.
-- WordPress on another host: an llms.txt plugin pointed at the Worker URL, or two `.htaccess` lines the Setup tab generates.
+- WordPress on another host: an llms.txt plugin pointed at the Worker URL, or two `.htaccess` lines the Install page generates.
 - Anything else: copy the two files to the root after each publish.
 
-"Check my domain" on the Setup tab fetches `<site origin>/llms.txt`, follows redirects, and compares the first line with the published file.
+"Check my domain" on the Install page fetches `<site origin>/llms.txt`, follows redirects, and compares the first line with the published file.
 
 ## Content signals
 
-`agents.signals` holds three values, each `yes`, `no`, or `unset`: `search`, `aiInput` (use in AI answers), `aiTrain`. The Setup tab turns them into a `robots.txt` snippet using the `Content-Signal` line convention, plus a comment pointing at `llms.txt`. Unset keys are omitted. Defaults: search yes, AI answers yes, training unset.
+`agents.signals` holds three values, each `yes`, `no`, or `unset`: `search`, `aiInput` (use in AI answers), `aiTrain`. The Install page turns them into a `robots.txt` snippet using the `Content-Signal` line convention, plus a comment pointing at `llms.txt`. Unset keys are omitted. Defaults: search yes, AI answers yes, training unset.
 
 The project generates the lines and shows them. It does not write to the owner's `robots.txt`; that file belongs to the owner's site. Whether crawlers honor the signals is up to the crawlers.
 
