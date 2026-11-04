@@ -10,7 +10,7 @@ const frames = Math.round(FPS * DUR);
 
 rmSync("frames", { recursive: true, force: true });
 mkdirSync("frames");
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chrome", chromiumSandbox: true });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 await page.goto(`file://${process.cwd()}/reel.html`);
 await page.waitForTimeout(300);

@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 mkdirSync("preview", { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chrome", chromiumSandbox: true });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
 page.on("pageerror", (e) => console.log("PAGE ERROR", e.message));
 await page.goto(`file://${process.cwd()}/reel.html`);
