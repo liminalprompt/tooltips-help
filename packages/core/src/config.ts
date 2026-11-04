@@ -57,7 +57,7 @@ export const ConfigSchema = z.object({
     /** AI Search instance (built-in storage) that holds approved FAQs and terms for help search. */
     aiSearchInstance: z.string().default("tooltips-help-search"),
   }),
-  models: ModelsSchema.default({}),
+  models: ModelsSchema.prefault({}),
   generation: z.object({
     faqTarget: z.number().int().default(100),
     /** null = let the crawl suggest one. */
@@ -69,7 +69,7 @@ export const ConfigSchema = z.object({
     mentions: z.enum(["first", "all"]).default("first"),
     variantMaxChars: z.number().int().default(160),
     useQualityTier: z.boolean().default(false),
-  }).default({}),
+  }).prefault({}),
   /**
    * Where tooltips may appear. excludePaths are site-wide: no tooltip on a matching path,
    * whatever the word. Globs allowed (`/checkout*`). skipSensitivePages makes the client stay
@@ -78,12 +78,12 @@ export const ConfigSchema = z.object({
   placement: z.object({
     excludePaths: z.array(z.string()).default(["/cart", "/checkout*", "/checkouts/*", "/account/*", "/my-account/*", "/login", "/wp-admin/*"]),
     skipSensitivePages: z.boolean().default(true),
-  }).default({}),
+  }).prefault({}),
   glossaryPages: z.object({
     enabled: z.boolean().default(false),
     basePath: z.string().default("/glossary"),
     outDir: z.string().default("./dist/glossary"),
-  }).default({}),
+  }).prefault({}),
   /**
    * Where visitors reach the published pages (help center, glossary, llms.txt) when that is not
    * the Worker itself: `https://example.com` once `/help/*` and friends are routed to the Worker
@@ -105,7 +105,7 @@ export const ConfigSchema = z.object({
      * "none": nothing. Retention is Analytics Engine's own (three months) and is not adjustable per dataset.
      */
     searchLog: z.enum(["queries", "counts", "none"]).default("queries"),
-  }).default({}),
+  }).prefault({}),
   /**
    * Machine-readable publishing for AI assistants and crawlers: llms.txt, llms-full.txt,
    * Markdown twins of every page, a JSON feed, and generated robots.txt content signals.
@@ -119,8 +119,8 @@ export const ConfigSchema = z.object({
       search: z.enum(["yes", "no", "unset"]).default("yes"),
       aiInput: z.enum(["yes", "no", "unset"]).default("yes"),
       aiTrain: z.enum(["yes", "no", "unset"]).default("unset"),
-    }).default({}),
-  }).default({}),
+    }).prefault({}),
+  }).prefault({}),
   /**
    * Personalization is an add-on over the reviewed deck. Off by default: every visitor
    * gets the plain definition and no model is called. abTest serves a random approved
@@ -129,7 +129,7 @@ export const ConfigSchema = z.object({
   personalization: z.object({
     enabled: z.boolean().default(false),
     abTest: z.boolean().default(false),
-  }).default({}),
+  }).prefault({}),
   profiles: z.array(ProfileSchema).default([]),
 });
 

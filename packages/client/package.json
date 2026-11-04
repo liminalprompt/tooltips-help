@@ -12,7 +12,7 @@
     "@floating-ui/dom": "^1.6.0"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0",
+    "esbuild": "^0.28.2",
     "playwright": "~1.64.1"
   }
 }
