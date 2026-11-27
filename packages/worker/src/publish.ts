@@ -33,8 +33,6 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
     agents: cfg.agents.enabled ? { summary: cfg.agents.summary, signals: cfg.agents.signals } : undefined,
     siteUrl: cfg.site.url,
   };
-  await env.CACHE.put("bundle", JSON.stringify(bundle));
-  await setState(env, "bundle", bundle);
   await setJob(env, "publish", { message: "Writing pages", done: 1, total: 3 });
 
   // Pages are served by this Worker at their paths. custom.css is created once and kept.
@@ -55,11 +53,32 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
   const newIndex = files.map((f) => f.path);
   for (const stale of oldIndex.filter((p) => !newIndex.includes(p) && !p.endsWith("custom.css"))) await env.CACHE.delete(`page:${stale}`);
   await env.CACHE.put("pages:index", JSON.stringify(newIndex));
+  // Tooltip links to glossary pages are absolute. They point at the site's own domain only once
+  // this Worker is confirmed to answer there (routes added and working); until then, and whenever
+  // pagesOrigin is unset, they point at the Worker, so installing the script before the routes
+  // never produces dead links. Re-publishing after the routes go live flips them over.
+  const probePath = cfg.help.enabled ? `${cfg.help.basePath}/` : cfg.glossaryPages.enabled ? `${cfg.glossaryPages.basePath}/` : null;
+  let routed = false;
+  if (cfg.pagesOrigin && probePath) routed = await pagesServedAt(pagesOrigin, probePath);
+  bundle.pagesOrigin = routed ? pagesOrigin : undefined;
+  await env.CACHE.put("bundle", JSON.stringify(bundle));
+  await setState(env, "bundle", bundle);
   await setJob(env, "publish", { message: "Updating search", done: 2, total: 3 });
 
   if (cfg.help.enabled && env.HELP_SEARCH) await syncSearchItems(env, bundle);
-  await setJob(env, "publish", { status: "done", message: `Published ${terms.length} words, ${faqs.length} questions, ${files.length} pages`, done: 3, total: 3 });
+  const where = cfg.pagesOrigin && !routed ? ` Pages address is ${pagesOrigin}, but ${probePath} there is not served by this Worker yet, so tooltip links use the Worker address. Add the routes, then publish again.` : "";
+  await setJob(env, "publish", { status: "done", message: `Published ${terms.length} words, ${faqs.length} questions, ${files.length} pages.${where}`, done: 3, total: 3 });
   return { terms: terms.length, faqs: faqs.length, pages: files.length };
+}
+
+/** True when a GET of the page at the site's own origin comes back from this Worker (the page carries its Markdown twin link, which the site's own 404 page does not). */
+async function pagesServedAt(origin: string, path: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${origin}${path}?probe=${Date.now()}`, { headers: { "User-Agent": "tooltips-help/publish-probe" }, redirect: "follow" });
+    if (!r.ok) return false;
+    const html = await r.text();
+    return html.includes('type="text/markdown"') && html.includes("tooltips-help.js");
+  } catch { return false; }
 }
 
 /** One Markdown item per approved FAQ and term, named by id so search chunks map back. */

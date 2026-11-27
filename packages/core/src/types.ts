@@ -95,6 +95,8 @@ export interface Bundle {
   excludePaths?: string[];
   skipSensitivePages?: boolean;
   glossaryBase?: string;
+  /** Where the published pages are confirmed to be served from (the site's own domain once routed, else unset = this Worker). */
+  pagesOrigin?: string;
   help?: { basePath: string; contactUrl?: string; title: string; searchLog?: "queries" | "counts" | "none" };
   agents?: { summary?: string; signals: { search: string; aiInput: string; aiTrain: string } };
   siteUrl?: string;

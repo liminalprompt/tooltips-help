@@ -203,8 +203,11 @@ function renderPagesHome(st) {
   if (box.hidden) return;
   const cfg = state.config || {};
   const current = cfg.pagesOrigin || "";
+  // The pages belong on the site that was crawled, so that address is the default; Save is one click.
+  let siteOrigin = ""; try { siteOrigin = new URL(cfg.site?.url || st.site?.url || "").origin; } catch {}
   const input = $("#pages-input");
-  input.value = current;
+  input.value = current || siteOrigin;
+  input.placeholder = siteOrigin || "https://example.com";
   $("#pages-clear").hidden = !current;
   const help = cfg.help?.enabled !== false ? cfg.help?.basePath || "/help" : null;
   const gl = cfg.glossaryPages?.enabled ? cfg.glossaryPages.basePath || "/glossary" : null;
@@ -227,6 +230,13 @@ function renderPagesHome(st) {
     if (!v) return;
     let u; try { u = new URL(v); } catch { return status("That doesn't look like a web address."); }
     if (u.pathname !== "/") return status("Enter just the site address, like https://example.com. The folder comes from the help center's base path.");
+    // Routes must match the host visitors actually use. If the crawl ran on www.example.com and
+    // the owner typed example.com (or the other way round), use the crawled host.
+    let siteHost = ""; try { siteHost = new URL(cfg.site?.url || "").host; } catch {}
+    if (siteHost && u.host !== siteHost && u.host.replace(/^www\./, "") === siteHost.replace(/^www\./, "")) {
+      u = new URL(`${u.protocol}//${siteHost}`);
+      status(`Using ${siteHost}, the address your site answers on.`);
+    }
     state.config.pagesOrigin = u.origin;
     await api.put("config", state.config);
     await refreshStatus(); renderSetup(); status("Saved. Publish to update the links.");

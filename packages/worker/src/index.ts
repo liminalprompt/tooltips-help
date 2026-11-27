@@ -78,7 +78,8 @@ export default {
         mentions: b.mentions ?? "first",
         excludePaths: b.excludePaths?.length ? b.excludePaths : undefined,
         skipSensitivePages: b.skipSensitivePages ?? true,
-        glossaryBase: b.glossaryBase,
+        // Absolute, so the link works wherever the script runs: the site's domain once routed, else this Worker.
+        glossaryBase: b.glossaryBase ? `${b.pagesOrigin ?? url.origin}${b.glossaryBase}` : undefined,
         terms: b.terms.map((t) => ({ id: t.id, term: t.term, aliases: t.aliases, definition: t.definition, score: t.score, slug: t.glossaryPage ? slug(t) : undefined, mentions: t.mentions, excludePaths: t.excludePaths?.length ? t.excludePaths : undefined })),
       };
       return json(client, 200, { ...cors, "Cache-Control": "public, max-age=300" });
