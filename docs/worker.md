@@ -1,6 +1,6 @@
 # The Worker
 
-Source: `packages/worker/src`. Entry: `index.ts`. Config: `packages/worker/wrangler.toml`.
+Source: `packages/worker/src`. Entry: `index.ts`. Config: `wrangler.toml` at the repo root (so the Deploy to Cloudflare button and Workers Builds can build the whole workspace; the Worker imports `packages/core` and serves `packages/ui` and `packages/client`).
 
 ## Routes
 
@@ -127,9 +127,10 @@ Public runtime routes (`/bundle`, `/decide`, `/events`, `/help-bundle`, `/search
 ## Local development
 
 ```bash
-cd packages/worker
-pnpm build          # collects assets and bundles once; wrangler dev bundles itself afterwards
-npx wrangler dev --port 8787
+pnpm build                    # from the repo root: builds core and the client, collects the Worker's assets
+npx wrangler dev --port 8787  # also from the root, where wrangler.toml lives
 ```
+
+To deploy by hand, `pnpm run deploy` from the root builds everything, creates the AI Search instance if it is missing (`scripts/ensure-ai-search.mjs`; Wrangler binds to an instance but never creates one, and a deploy without it fails with error 10360), and runs `wrangler deploy`. AI Search also needs a one-time per-account service token, created at `https://dash.cloudflare.com/<account id>/ai/ai-search/tokens`. To keep a real KV id out of the committed file, copy `wrangler.toml` to `wrangler.local.toml` (gitignored), fill the id there, and deploy with `wrangler deploy -c wrangler.local.toml`. The KV namespace id in `wrangler.toml` is a placeholder that the Deploy button fills in; for a manual deploy, run `npx wrangler kv namespace create CACHE` once and paste the id.
 
 `wrangler dev` runs KV, Workflows, and assets locally. The `AI` and `HELP_SEARCH` bindings are marked `remote = true` in `wrangler.toml` because they have no local emulation; calls go to your account and are billed. The crawl works fully offline from any public site. Markdown prompt imports need the `rules` entry in `wrangler.toml`; esbuild gets the same via `--loader:.md=text`.

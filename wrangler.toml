@@ -1,17 +1,22 @@
 # tooltips.help, one Worker per site, deployed into the site owner's own Cloudflare account.
 # Everything the admin needs is a binding below; no API token is stored anywhere.
 #
+# This file lives at the repo root, not in packages/worker, so the Deploy to Cloudflare button and
+# Workers Builds can run from the root of the monorepo: the Worker imports packages/core and serves
+# packages/ui and packages/client, so it is not deployable from its own folder alone. Paths below
+# are relative to this file. `pnpm run deploy` builds every package and deploys.
+#
 # After deploying: protect /admin and /api with Cloudflare Access (Zero Trust > Access > Applications,
 # self-hosted, path /admin*), or set a fallback password with `wrangler secret put ADMIN_PASSWORD`.
 name = "tooltips-help"
-main = "src/index.ts"
+main = "packages/worker/src/index.ts"
 compatibility_date = "2026-10-01"
 
 # Prompts are Markdown files imported as text.
 rules = [{ type = "Text", globs = ["**/*.md"] }]
 
 [assets]
-directory = "./assets"
+directory = "packages/worker/assets"
 binding = "ASSETS"
 run_worker_first = true
 html_handling = "none"

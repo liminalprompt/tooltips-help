@@ -24,9 +24,11 @@ crawl ──► digest ──► FAQs ──► terms + definitions ──► 5 
 
 ## Install: one Worker in your own Cloudflare account
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help/tree/main/packages/worker)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help)
 
 The button creates the Worker and provisions everything it binds to: KV, two Workflows, an Analytics Engine dataset, and an AI Search instance. No API token is pasted anywhere; the Worker reaches Workers AI, storage, search and analytics through bindings.
+
+One thing Cloudflare asks for once per account, before the first deploy: AI Search needs its own service token, created with one click at `https://dash.cloudflare.com/<account id>/ai/ai-search/tokens`. Without it, creating the search instance fails with "No AI Search API token found". The deploy script creates the instance itself once the token exists.
 
 Then:
 
@@ -102,7 +104,7 @@ All run on Workers AI under your token. Every default is available on the Worker
 
 | Step | Default | Notes |
 |---|---|---|
-| Digest | `@cf/zai-org/glm-4.7-flash` | 131K context, 40 pages per call, the cheapest JSON-capable model. `glm-5.3-flash` (1M context) is a drop-in if you have Workers Paid |
+| Digest | `@cf/zai-org/glm-4.7-flash` | 131K context, 25 pages per call (thinking counts against its output cap), the cheapest JSON-capable model. `glm-5.3-flash` (1M context) is a drop-in if you have Workers Paid |
 | FAQs, terms | `@cf/openai/gpt-oss-120b` | JSON schema output |
 | Variants | `@cf/openai/gpt-oss-120b` | `--quality` swaps to `@cf/zai-org/glm-5.3` (Workers Paid) |
 | Decide | `@cf/cloudflare/clef-flash` | ~40 ms median, picks only |

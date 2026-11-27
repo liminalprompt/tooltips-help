@@ -45,8 +45,7 @@ The demo state is six made-up terms and two FAQs in `examples/demo/.tooltips-hel
 ## Run the Worker locally
 
 ```bash
-cd packages/worker
-pnpm build
+pnpm build                            # from the repo root; wrangler.toml lives there too
 npx wrangler dev --port 8787 --local
 ```
 

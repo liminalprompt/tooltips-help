@@ -6,12 +6,13 @@
   "scripts": {
     "build": "node scripts/assets.mjs && esbuild src/index.ts --bundle --minify --format=esm --target=es2022 --external:cloudflare:workers --loader:.md=text --outfile=dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "node scripts/assets.mjs && wrangler dev"
+    "dev": "node scripts/assets.mjs && wrangler dev -c ../../wrangler.toml"
   },
   "dependencies": {
     "@tooltips-help/core": "workspace:*"
   },
   "devDependencies": {
+    "@tooltips-help/client": "workspace:*",
     "@cloudflare/workers-types": "^4.2026.0",
     "esbuild": "^0.28.2",
     "wrangler": "^4.157.0"

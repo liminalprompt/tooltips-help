@@ -4,12 +4,15 @@ dist/
 .dev.vars
 *.log
 # Working state for a real site lives at the project root; the demo copy under examples/ is committed.
+# (Run the CLI from a folder of its own, not from this repo root: the root wrangler.toml is the Worker's.)
 /.tooltips-help/
 /tooltips-help.config.json
-/wrangler.toml
 
 # local secrets — never commit
 .env*
 !.env.example
 .dev.vars*
 !.dev.vars.example
+
+# Local copy of wrangler.toml with this account's real KV id (deploy with: wrangler deploy -c wrangler.local.toml)
+/wrangler.local.toml
