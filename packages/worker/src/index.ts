@@ -60,7 +60,9 @@ export default {
     }
     // Published pages (glossary, help center, custom.css) and agent files live in KV.
     const ROOT_FILES = new Set(["/llms.txt", "/llms-full.txt", "/glossary.json"]);
-    if (req.method === "GET" && (url.pathname.startsWith("/glossary") || url.pathname.startsWith("/help") || ROOT_FILES.has(url.pathname))) {
+    // Match whole path segments: "/help" and "/help/..." but not "/help-bundle", which is an API route below.
+    const under = (base: string) => url.pathname === base || url.pathname.startsWith(`${base}/`);
+    if (req.method === "GET" && (under("/glossary") || under("/help") || ROOT_FILES.has(url.pathname))) {
       const path = url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname;
       const hit = await env.CACHE.getWithMetadata<{ contentType?: string }>(`page:${path}`);
       if (hit.value != null) return new Response(hit.value, { headers: { "Content-Type": `${hit.metadata?.contentType ?? "text/html"}; charset=utf-8`, "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*" } });
@@ -111,7 +113,7 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
 
-    if (url.pathname === "/help-bundle" && req.method === "GET") {
+    if ((url.pathname === "/help-bundle" || url.pathname === "/help-bundle/") && req.method === "GET") {
       const b = await getBundle(env);
       if (!b) return json({ error: "no bundle" }, 404, cors);
       return json({

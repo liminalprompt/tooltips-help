@@ -1,6 +1,7 @@
 import type { Bundle, Faq, Term, SearchResponse } from "@tooltips-help/core";
 import type { Env } from "./env.js";
 import { recordEvent } from "./events.js";
+import { clefChoice, clefNoul } from "./clef.js";
 
 export interface SearchHit {
   id: string;
@@ -42,7 +43,7 @@ export async function helpSearch(env: Env, b: Bundle, q: string, lexicalCandidat
         if (!scores.has(id) || scores.get(id)! < c.score) scores.set(id, c.score);
       }
       ids = [...scores.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-    } catch { /* fall through to lexical */ }
+    } catch (e) { console.error("AI Search retrieval failed:", (e as Error).message); /* fall through to lexical */ }
   }
   if (!ids.length) ids = lexicalCandidates.slice(0, 8);
 
@@ -80,17 +81,20 @@ async function clefPick(env: Env, query: string, results: SearchHit[]): Promise<
         candidates: Object.fromEntries(results.map((r) => [r.id, { title: r.title, text: r.snippet.slice(0, 300) }])),
       },
       questions: {
-        best: { type: "choice", instructions: "Which candidate best answers the visitor's question?", choices: results.map((r) => r.id) },
+        // criteria: { candidateId: short description }; Clef rejects a bare list of choices.
+        best: { type: "choice", instructions: "Which candidate best answers the visitor's question?", criteria: Object.fromEntries(results.map((r) => [r.id, r.title.slice(0, 120)])) },
         answered: { type: "noul", instructions: "Does any candidate actually answer the question, rather than just mention related words?" },
       },
     })) as any;
-    const best = res.answers?.best?.choice as string | undefined;
-    const answered = (res.answers?.answered?.noul ?? 0) as number;
-    const conf = res.answers?.best?.probabilities?.[best ?? ""] ?? 0;
+    const pick = clefChoice(res.answers?.best);
+    const best = pick.choice;
+    const answered = clefNoul(res.answers?.answered, 0);
+    const conf = pick.probabilities[best ?? ""] ?? 0;
     if (!best || answered < 0.35) return { best: null, confidence: answered, source: "clef", results };
     const ordered = [results.find((r) => r.id === best)!, ...results.filter((r) => r.id !== best)];
     return { best, confidence: Math.round(conf * 100) / 100, source: "clef", results: ordered };
-  } catch {
+  } catch (e) {
+    console.error("Clef pick failed:", (e as Error).message);
     return { best: results[0].id, confidence: 0.5, source: "lexical", results };
   }
 }
