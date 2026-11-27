@@ -161,6 +161,15 @@ async function renderSetup() {
   $("#snippet-box").hidden = !st.counts.published;
   $("#snippet").textContent = st.snippet;
   $("#btn-copy").onclick = () => navigator.clipboard?.writeText(st.snippet).then(() => status("Copied."));
+  $("#btn-handoff").onclick = () => {
+    const md = handoffMarkdown(st);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+    a.download = `tooltips-help-handoff-${(st.site?.url || "site").replace(/^https?:\/\//, "").replace(/[^a-z0-9.]+/gi, "-").replace(/-+$/, "")}.md`;
+    a.click(); URL.revokeObjectURL(a.href);
+    navigator.clipboard?.writeText(md).catch(() => {});
+    status("Handoff downloaded and copied.");
+  };
   renderInstallCheck(st.install);
   $("#btn-check-install").onclick = async () => {
     $("#install-check").innerHTML = `<p class="mono dim">Checking…</p>`;
@@ -196,6 +205,51 @@ async function renderSetup() {
   }
   if (busy) startPolling(); else clearInterval(pollTimer);
 }
+/**
+ * The handoff: everything the person who edits the site and the Cloudflare zone needs, in order,
+ * built from this admin's state. The owner is often not that person, and the two pieces
+ * (script tag; routes on the domain) can be done in either order without dead links.
+ */
+function handoffMarkdown(st) {
+  const cfg = state.config || {};
+  const siteUrl = cfg.site?.url || st.site?.url || "";
+  let host = ""; try { host = new URL(siteUrl).host; } catch {}
+  const zone = host.split(".").slice(-2).join(".");
+  const origin = st.origin;
+  const help = cfg.help?.enabled !== false ? cfg.help?.basePath || "/help" : null;
+  const gl = cfg.glossaryPages?.enabled ? cfg.glossaryPages.basePath || "/glossary" : null;
+  const agents = cfg.agents?.enabled !== false;
+  const pats = [help && `${help}/*`, gl && `${gl}/*`, ...(agents ? ["/llms.txt", "/llms-full.txt", "/glossary.json"] : [])].filter(Boolean);
+  const pagesOrigin = cfg.pagesOrigin || "";
+  const wantFolder = !!pagesOrigin;
+  const kept = state.terms.filter((t) => t.approved).length, faqs = state.faqs.filter((f) => f.approved).length;
+  const L = [];
+  L.push(`# tooltips.help on ${host || siteUrl}: developer handoff`, "", `Generated ${new Date().toISOString().slice(0, 10)} from the admin at ${origin}/admin/.`, "");
+  L.push("## What already exists", "", `- Worker: ${origin} (a Cloudflare Worker in the site owner's account). Admin at ${origin}/admin/, password-protected; ask the owner.`,
+    `- Published: ${kept} words${gl ? " with glossary pages" : ""}, ${faqs} questions${help ? ", a help center with search" : ""}${agents ? ", and the files assistants read (/llms.txt, /llms-full.txt, /glossary.json)" : ""}.`,
+    help ? `- See it now: ${origin}${help}/` : "", "- You do not need to deploy anything. Both steps below are settings on the site and in the Cloudflare dashboard.", "");
+  L.push("## Piece 1: the tooltips (one script tag)", "", "Paste before the closing `</body>` tag of every page, or install the WordPress plugin from the admin's Install page, which adds it for you:", "", "```html", st.snippet || "", "```", "",
+    `Then click "Check my site" on the admin's Install page, or just load a page and hover a defined word.`, "",
+    "The script stays silent on cart, checkout, account, login and admin paths, and on any page with a password or card field. Links inside tooltips are absolute and work whether or not Piece 2 is done.", "");
+  if (wantFolder && pats.length) {
+    L.push(`## Piece 2: help center and glossary as folders on ${host}`, "", `Goal: ${pagesOrigin}${help || gl}/ and the files at the root. The domain must be proxied through Cloudflare (orange cloud).`, "",
+      `1. Cloudflare dashboard > Workers & Pages > the \`${origin.replace(/^https?:\/\//, "").split(".")[0]}\` Worker > Settings > Domains & Routes > Add > Route. Zone \`${zone}\`. Add each of these routes:`, "", "```",
+      ...pats.map((p) => `${host}${p}`), "```", "",
+      `   Use the \`${host}\` host exactly as written: it is the host the site answers on. Do not add \`${host}/*\`; that would hand the whole site to the Worker.`, "",
+      `2. Open ${pagesOrigin}${help || gl}/ in a browser. It should be the ${help ? "help center" : "glossary"} with the site's logo, not the site's own 404 page.`, "",
+      `3. In the admin, click Publish once more. Publish checks ${pagesOrigin}${help || gl}/, sees the Worker answering there, and switches every tooltip link and every link in llms.txt to ${host}. The publish status line says which address is in use.`, "",
+      agents ? `4. Optional: the Install page shows a robots.txt snippet (content signals and a pointer to llms.txt) to add to the site's robots.txt. The tool never writes that file itself.` : "", "",
+      "Undo: delete the routes. The site is back to exactly what it was.", "");
+    L.push("Or, in the repo's wrangler.toml, the same routes as config:", "", "```toml", "routes = [", ...pats.map((p) => `  { pattern = "${host}${p}", zone_name = "${zone}" },`), "]", "```", "");
+  } else {
+    L.push("## Piece 2 (optional): pages on the site's own domain", "", `Today the help center and glossary live at ${origin}${help || gl || ""}/. To serve them as folders on ${host || "the site"} instead, enter the site address under "Where the pages live" on the admin's Install page; the routes to add appear there, and a new handoff will include them.`, "");
+  }
+  L.push("## If something looks wrong", "", "- Tooltips missing: view source and confirm the tag; check the browser console for errors.",
+    "- Pages on the site show the site's 404: the route did not take; check the zone and the host.",
+    "- Styles look stale right after a publish: hard refresh once; pages are cached for five minutes.", "");
+  return L.filter((l) => l !== null && l !== undefined).join("\n");
+}
+
 /** "Where the pages live": optional site origin the help center, glossary and llms.txt are routed to. */
 function renderPagesHome(st) {
   const box = $("#pages-home");
