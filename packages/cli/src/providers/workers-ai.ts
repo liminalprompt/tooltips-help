@@ -1,4 +1,4 @@
-import { jsonFormat, type Config } from "@tooltips-help/core";
+import { jsonFormat, parseModelJson, type Config } from "@tooltips-help/core";
 import { requireToken } from "../state.js";
 
 /**
@@ -26,15 +26,15 @@ export class WorkersAI {
           { role: "user", content: user },
         ],
         response_format: jsonFormat(schema),
+        max_tokens: 16384,
       }),
     });
     if (!res.ok) throw new Error(`Workers AI ${model}: ${res.status} ${await res.text()}`);
-    const data = (await res.json()) as { result: { response: unknown; usage?: { prompt_tokens: number; completion_tokens: number } } };
+    const data = (await res.json()) as { result: { usage?: { prompt_tokens: number; completion_tokens: number } } };
     this.spent.calls++;
     this.spent.inputTokens += data.result.usage?.prompt_tokens ?? 0;
     this.spent.outputTokens += data.result.usage?.completion_tokens ?? 0;
-    const r = data.result.response;
-    return (typeof r === "string" ? JSON.parse(r) : r) as T;
+    return parseModelJson<T>(data.result, model);
   }
 }
 

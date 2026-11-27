@@ -38,13 +38,21 @@ export function chunk<T>(arr: T[], n: number): T[][] {
   return out;
 }
 
+/**
+ * Pages per digest call. Input fits 40 in the 131K context, but the default digest model is a
+ * reasoning model whose thinking counts against the output cap, and 40 pages of summaries plus
+ * thinking overran 16K output tokens on about one call in four. 25 leaves room.
+ */
+export const DIGEST_BATCH = 25;
+
 /** Step 1: per-page summaries and raw term candidates. Batched to fit the digest model's context. */
 export async function runDigest(ai: JsonModel, models: PipelineModels, prompts: Prompts, o: PipelineOpts, pages: CrawledPage[], onBatch?: (done: number, total: number) => void): Promise<Digest[]> {
   const digests: Digest[] = [];
-  const batches = chunk(pages, 40);
+  const batches = chunk(pages, DIGEST_BATCH);
   for (const [i, batch] of batches.entries()) {
     const body = batch.map((p) => `URL: ${p.url}\nTITLE: ${p.title}\n${p.text.slice(0, 6000)}`).join("\n\n---\n\n");
     const out = await ai.json<{ pages: Digest[] }>(models.digest, "Return only JSON.", fill(prompts.digest, { siteName: o.siteName, siteUrl: o.siteUrl, pages: body }), DIGEST_SCHEMA);
+    if (!Array.isArray(out?.pages)) throw new Error(`${models.digest}: expected { pages: [...] }, got keys ${Object.keys(out ?? {}).join(", ") || typeof out}`);
     digests.push(...out.pages);
     onBatch?.(i + 1, batches.length);
   }
@@ -55,6 +63,7 @@ export async function runDigest(ai: JsonModel, models: PipelineModels, prompts: 
 export async function runFaqs(ai: JsonModel, models: PipelineModels, prompts: Prompts, o: PipelineOpts, digests: Digest[]): Promise<Faq[]> {
   const summaries = digests.map((d) => `${d.url}\n${d.summary}`).join("\n\n");
   const out = await ai.json<{ faqs: Array<Omit<Faq, "id" | "approved">> }>(models.extract, "Return only JSON.", fill(prompts.faqs, { siteName: o.siteName, target: o.faqTarget, summaries }), FAQS_SCHEMA);
+  if (!Array.isArray(out?.faqs)) throw new Error(`${models.extract}: expected { faqs: [...] }, got keys ${Object.keys(out ?? {}).join(", ") || typeof out}`);
   return out.faqs.map((f, i) => ({ ...f, topic: f.topic || "General", sourceUrls: f.sourceUrls ?? [], id: `faq-${i + 1}`, approved: true }));
 }
 
@@ -105,6 +114,7 @@ export async function runTerms(ai: JsonModel, models: PipelineModels, prompts: P
       candidates: top.map((t) => `${t.term} | pages: ${t.stats.pagesSeen} | definedInPlace: ${t.stats.definedInPlace}`).join("\n"),
       faqs: faqs.map((f) => `${f.id}: ${f.question}`).join("\n"),
     }), TERMS_SCHEMA);
+  if (!Array.isArray(out?.terms)) throw new Error(`${models.extract}: expected { terms: [...] }, got keys ${Object.keys(out ?? {}).join(", ") || typeof out}`);
   return out.terms.slice(0, target).map((t, i) => {
     const cand = top.find((c) => c.term.toLowerCase() === t.term.toLowerCase());
     const term: Term = {

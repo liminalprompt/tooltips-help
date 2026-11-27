@@ -5,7 +5,7 @@ import { ConfigSchema, type Config } from "@tooltips-help/core";
  * All admin state lives in KV under "state:*" and "config", mirroring the CLI's
  * .tooltips-help/*.json files so the same review UI works against either.
  */
-export const STATE_KEYS = ["pages", "digests", "faqs", "terms", "size-suggestion", "brand", "bundle"] as const;
+export const STATE_KEYS = ["pages", "digests", "faqs", "terms", "candidates", "size-suggestion", "brand", "bundle"] as const;
 export type StateKey = (typeof STATE_KEYS)[number];
 
 export const getState = <T>(env: Env, key: StateKey) => env.CACHE.get<T>(`state:${key}`, "json");

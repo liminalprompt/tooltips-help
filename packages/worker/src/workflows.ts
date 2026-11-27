@@ -1,6 +1,6 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import {
-  buildCandidates, runBrand, runDigest, runFaqs, runTerms, runVariants, chunk, jsonFormat,
+  buildCandidates, runBrand, runDigest, runFaqs, runTerms, runVariants, chunk, jsonFormat, parseModelJson, DIGEST_BATCH,
   type CrawledPage, type Digest, type Faq, type JsonModel, type PipelineOpts, type Prompts, type Term,
 } from "@tooltips-help/core";
 import digestMd from "@tooltips-help/core/prompts/digest.md";
@@ -18,13 +18,14 @@ const PROMPTS: Prompts = { digest: digestMd, faqs: faqsMd, terms: termsMd, varia
 function bindingModel(env: Env): JsonModel {
   return {
     async json<T>(model: string, system: string, user: string, schema: object): Promise<T> {
-      const r = (await env.AI.run(model as any, {
+      // Reasoning models (the GLM family) spend output tokens on thinking before the JSON, so the
+      // cap is generous; parseModelJson reports a clean error if a model still runs out.
+      const r = await env.AI.run(model as any, {
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         response_format: jsonFormat(schema),
-        max_tokens: 8192,
-      })) as { response?: unknown };
-      const out = r.response;
-      return (typeof out === "string" ? JSON.parse(out) : out) as T;
+        max_tokens: 16384,
+      });
+      return parseModelJson<T>(r, model);
     },
   };
 }
@@ -127,32 +128,82 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
     const { env, cfg, ai, siteName, copyModel, o, say } = s;
     await say("Reading your pages", 0, 5);
 
-    const digests = await step.do("digest", { retries: { limit: 2, delay: "10 seconds" } }, async () => {
-      const d: Digest[] = await runDigest(ai, cfg.models, PROMPTS, o, pages);
-      await setState(env, "digests", d);
-      return d.length;
-    });
+    // One Workflow step per batch of pages. A step may run at most 10 minutes, and a single
+    // digest call on a reasoning model takes a minute or two, so one step for all batches times
+    // out on any site past about 200 pages. Each step appends its digests to KV, so a retry
+    // only redoes its own batch and the admin sees progress after every batch.
+    // Digests from an earlier run of the same crawl are kept, so a run that failed later on, or
+    // was started again, does not pay for the digest twice. "Crawl again" replaces the pages and
+    // the stale digests fall out of the url match below.
+    const pageUrls = new Set(pages.map((p) => p.url));
+    const kept = ((await getState<Digest[]>(env, "digests")) ?? []).filter((d) => pageUrls.has(d.url));
+    const doneUrls = new Set(kept.map((d) => d.url));
+    const todo = pages.filter((p) => !doneUrls.has(p.url));
+    if (kept.length !== ((await getState<Digest[]>(env, "digests")) ?? []).length) await setState(env, "digests", kept);
+    const batches = chunk(todo, DIGEST_BATCH);
+    for (const [i, batch] of batches.entries()) {
+      await step.do(`digest ${i + 1} of ${batches.length}`, { retries: { limit: 2, delay: "10 seconds" }, timeout: "8 minutes" }, async () => {
+        const d = await runDigest(ai, cfg.models, PROMPTS, o, batch);
+        const all = ((await getState<Digest[]>(env, "digests")) ?? []).filter((x) => !batch.some((p) => p.url === x.url));
+        await setState(env, "digests", [...all, ...d]);
+        return d.length;
+      });
+      await say(`Reading your pages, ${kept.length + Math.min((i + 1) * DIGEST_BATCH, todo.length)} of ${pages.length}`, 0, 5);
+    }
+    const digests = ((await getState<Digest[]>(env, "digests")) ?? []).length;
     await say(`Summarized ${digests} pages. Writing questions`, 1, 5);
 
-    const faqCount = await step.do("faqs", { retries: { limit: 2, delay: "10 seconds" } }, async () => {
-      const d = (await getState<Digest[]>(env, "digests")) ?? [];
-      const faqs: Faq[] = await runFaqs(ai, cfg.models, PROMPTS, o, d);
-      await setState(env, "faqs", faqs);
-      return faqs.length;
-    });
+    // FAQs: 100 questions from 300 summaries in one call overran the extraction model's output
+    // cap (its reasoning counts too). Summaries go in groups of FAQ_GROUP, each group asked for its
+    // share of the target, one step per group; the groups are merged and re-numbered at the end.
+    const FAQ_GROUP = 60;
+    const faqGroups = chunk((await getState<Digest[]>(env, "digests")) ?? [], FAQ_GROUP);
+    await setState(env, "faqs", [] as Faq[]);
+    for (const [g, group] of faqGroups.entries()) {
+      await step.do(`faqs ${g + 1} of ${faqGroups.length}`, { retries: { limit: 2, delay: "10 seconds" }, timeout: "8 minutes" }, async () => {
+        const share = Math.max(5, Math.ceil(o.faqTarget * group.length / Math.max(digests, 1)));
+        const part = await runFaqs(ai, cfg.models, PROMPTS, { ...o, faqTarget: share }, group);
+        const all = (await getState<Faq[]>(env, "faqs")) ?? [];
+        const merged = [...all, ...part].map((f, i) => ({ ...f, id: `faq-${i + 1}` }));
+        await setState(env, "faqs", merged);
+        return part.length;
+      });
+      await say(`Writing questions, ${Math.min((g + 1) * FAQ_GROUP, digests)} of ${digests} pages read`, 1, 5);
+    }
+    const faqCount = ((await getState<Faq[]>(env, "faqs")) ?? []).length;
     await say(`${faqCount} questions. Finding words to define`, 2, 5);
 
-    const termCount = await step.do("terms", { retries: { limit: 2, delay: "10 seconds" } }, async () => {
+    // Terms: same shape as FAQs. The top candidates (1.3x the target, as runTerms would pick) are
+    // split into groups of TERM_GROUP, each defined in its own step with its share of the target.
+    const TERM_GROUP = 40;
+    const { topCandidates, target } = await step.do("rank candidates", async () => {
       const d = (await getState<Digest[]>(env, "digests")) ?? [];
       const faqs = (await getState<Faq[]>(env, "faqs")) ?? [];
       const { candidates, suggestion } = buildCandidates(d, pages, faqs);
       const sug = suggestion(o.glossaryFloor, o.glossaryCeiling);
       await setState(env, "size-suggestion", sug);
       const target = o.glossaryTarget ?? sug.suggested;
-      const terms = await runTerms(ai, cfg.models, PROMPTS, o, candidates, faqs, target, pages.length);
-      await setState(env, "terms", terms);
-      return terms.length;
+      const topCandidates = [...candidates].sort((a, b) => b.score - a.score).slice(0, Math.round(target * 1.3));
+      await setState(env, "candidates", topCandidates);
+      await setState(env, "terms", [] as Term[]);
+      return { topCandidates: topCandidates.length, target };
     });
+    const termGroups = Math.ceil(topCandidates / TERM_GROUP);
+    for (let g = 0; g < termGroups; g++) {
+      await step.do(`terms ${g + 1} of ${termGroups}`, { retries: { limit: 2, delay: "10 seconds" }, timeout: "8 minutes" }, async () => {
+        const all = (await getState<Term[]>(env, "candidates")) ?? [];
+        const group = all.slice(g * TERM_GROUP, g * TERM_GROUP + TERM_GROUP);
+        const faqs = (await getState<Faq[]>(env, "faqs")) ?? [];
+        const share = Math.max(3, Math.ceil(target * group.length / Math.max(all.length, 1)));
+        const part = await runTerms(ai, cfg.models, PROMPTS, o, group, faqs, share, pages.length);
+        const have = (await getState<Term[]>(env, "terms")) ?? [];
+        const merged = [...have, ...part].map((t, i) => ({ ...t, id: `term-${i + 1}` }));
+        await setState(env, "terms", merged);
+        return part.length;
+      });
+      await say(`Finding words to define, ${Math.min((g + 1) * TERM_GROUP, topCandidates)} of ${topCandidates} candidates`, 2, 5);
+    }
+    const termCount = ((await getState<Term[]>(env, "terms")) ?? []).length;
     await say(`${termCount} words. Writing five framings each`, 3, 5);
 
     const groups = Math.ceil(termCount / 10);
