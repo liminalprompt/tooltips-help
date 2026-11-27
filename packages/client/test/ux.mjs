@@ -33,9 +33,25 @@ const browser = await chromium.launch();
   check("tooltip within viewport and under 300px", box.w <= 300 && box.x >= 0 && box.y >= 0, JSON.stringify(box));
   await page.screenshot({ path: `${here}hover.png` });
 
+  // Sloppy path: from the word, drift sideways and then up to the link, in steps. Must stay open.
+  const term = await page.$eval(".st-term", (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const link = await page.$eval(".st-tip:not([hidden]) .st-head", (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  // One step per pixel, like a real mouse: the pointer leaves the word onto bare page first.
+  const glide = async (to) => { const from = cur; const d = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y)); await page.mouse.move(to.x, to.y, { steps: Math.max(2, d) }); cur = to; };
+  let cur = term; await page.mouse.move(term.x, term.y);
+  const t1 = Date.now();
+  await glide({ x: term.x + 30, y: term.y + 12 });   // off the word, onto bare page
+  await glide({ x: link.x + 20, y: link.y });        // diagonally up across the gap
+  await glide({ x: link.x, y: link.y });
+  const travel = Date.now() - t1;
+  await page.waitForTimeout(450);
+  const reached = await page.evaluate(() => ({ open: !!document.querySelector(".st-tip:not([hidden])"), onLink: !!document.querySelector(".st-tip:not([hidden]) .st-head:hover") }));
+  check("sloppy mouse path still reaches the link", reached.open && reached.onLink, `${JSON.stringify(reached)} travel ${travel}ms`);
+
   await page.mouse.move(5, 5);
+  const t0 = Date.now();
   await page.waitForFunction(() => document.querySelectorAll(".st-tip:not([hidden])").length === 0);
-  check("mouse leave closes", true);
+  check("mouse leave closes after the grace period", Date.now() - t0 < 1500, `${Date.now() - t0}ms`);
 
   // keyboard: focus the word, Tab into the link, Escape returns focus
   await page.focus(".st-term");

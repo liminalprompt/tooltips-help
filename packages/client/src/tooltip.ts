@@ -6,7 +6,8 @@ import type { ClientTerm, Decision } from "./types.js";
  * Renders the default definition instantly, swaps in the decided variant when it arrives.
  *
  * Input modes:
- *   mouse     hover opens, leaving closes
+ *   mouse     hover opens; leaving closes after a short grace period, so the pointer can cross
+ *             the gap to the bubble (and its link) without threading a perfect path
  *   keyboard  focus opens, blur or Escape closes
  *   touch     tap toggles, tapping anywhere else closes; the tooltip stays open while
  *             the finger is on it so the term link is tappable
@@ -55,6 +56,7 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
   trigger.insertAdjacentElement("afterend", tip);
 
   let cleanup: (() => void) | null = null;
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let decided = false;
   let suppressed = false;
   let shownAt = 0;
@@ -90,6 +92,7 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
     }
   };
   const hide = () => {
+    clearTimeout(closeTimer);
     if (!tip.hidden) {
       const dwell = Math.round(performance.now() - shownAt);
       trigger.dispatchEvent(new CustomEvent("st:dismiss", { bubbles: true, detail: { term: term.id, dwell, framing: tip.dataset.framing } }));
@@ -106,11 +109,17 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
     trigger.addEventListener("click", (e) => { e.preventDefault(); tip.hidden ? show() : hide(); });
     trigger.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tip.hidden ? show() : hide(); } });
   } else {
-    trigger.addEventListener("mouseenter", show);
+    // Pointer: leaving the word or the bubble starts a short timer; entering either cancels it.
+    // Closing on mouseleave alone made the bubble's link nearly unreachable, since any wobble
+    // while crossing the 8px gap closed it. The bubble also has an invisible margin (see CSS).
+    const GRACE_MS = 400;
+    const cancelClose = () => { clearTimeout(closeTimer); closeTimer = undefined; };
+    const scheduleClose = () => { cancelClose(); closeTimer = setTimeout(hide, GRACE_MS); };
+    trigger.addEventListener("mouseenter", () => { cancelClose(); void show(); });
     trigger.addEventListener("focus", () => { if (!squelchFocus) show(); });
-    // Pointer: leaving the word closes unless the pointer went onto the tooltip.
-    trigger.addEventListener("mouseleave", (e) => { if (!tip.contains(e.relatedTarget as Node)) hide(); });
-    tip.addEventListener("mouseleave", (e) => { if (e.relatedTarget !== trigger) hide(); });
+    trigger.addEventListener("mouseleave", (e) => { if (!tip.contains(e.relatedTarget as Node)) scheduleClose(); });
+    tip.addEventListener("mouseenter", cancelClose);
+    tip.addEventListener("mouseleave", (e) => { if (e.relatedTarget !== trigger) scheduleClose(); });
     // Keyboard: Tab from the word moves into the tooltip link; leaving both closes.
     const onFocusOut = (e: FocusEvent) => { const to = e.relatedTarget as Node | null; if (to && (to === trigger || tip.contains(to))) return; hide(); };
     trigger.addEventListener("focusout", onFocusOut);
@@ -129,9 +138,10 @@ export function attachTooltip(trigger: HTMLElement, term: ClientTerm, decide: ()
 
 export const BASE_CSS = `
 .st-term{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
-.st-tip{box-sizing:border-box;position:fixed;top:0;left:0;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border-radius:8px;background:#1a1a1a;color:#fff;font-size:13px;line-height:1.5;z-index:9999;pointer-events:auto}
+.st-tip{box-sizing:border-box;position:fixed;top:0;left:0;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border-radius:8px;background:#1a1a1a;color:#fff;font-size:13px;line-height:1.5;z-index:9999;pointer-events:auto;isolation:isolate}
 @media (hover:none){.st-term{text-decoration-style:solid;text-decoration-thickness:1px;-webkit-tap-highlight-color:transparent}.st-tip{font-size:14px;padding:12px 14px}a.st-head{padding:4px 0;display:inline-block}}
 .st-tip[hidden]{display:none}
+.st-tip::before{content:"";position:absolute;inset:-12px;z-index:-1}
 .st-head{display:block;font-weight:600;margin-bottom:4px;color:#fff}
 a.st-head{color:#9fd1ff;text-decoration:none}
 a.st-head:hover,a.st-head:focus-visible{text-decoration:underline}
