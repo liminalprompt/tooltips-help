@@ -40,7 +40,7 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
   // Pages are served by this Worker at their paths. custom.css is created once and kept.
   const brand = (await getState<SiteBrand>(env, "brand")) ?? DEFAULT_BRAND(bundle.siteName);
   const files: OutFile[] = [];
-  if (cfg.glossaryPages.enabled) files.push(...renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath));
+  if (cfg.glossaryPages.enabled) files.push(...renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath, cfg.help.enabled ? { helpBase: cfg.help.basePath, helpTitle: cfg.help.title } : {}));
   if (cfg.help.enabled) files.push(...renderHelpFiles(bundle, brand, { basePath: cfg.help.basePath, title: cfg.help.title, contactUrl: cfg.help.contactUrl, glossaryBase: cfg.glossaryPages.enabled ? cfg.glossaryPages.basePath : undefined, scriptSrc: `${origin}/tooltips-help.js`, endpoint: origin }));
   // Links inside the agent files point at wherever the pages are public: the site's own domain when routed there, else this Worker.
   const pagesOrigin = (cfg.pagesOrigin ?? origin).replace(/\/$/, "");

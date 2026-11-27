@@ -17,6 +17,7 @@ async function load() {
     fetch("/api/status").then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   state.terms ??= []; state.faqs ??= [];
+  renderSiteBrand();
   const worker = state.status?.mode === "worker";
   if (worker) {
     $("#setup-steps").hidden = false;
@@ -32,6 +33,23 @@ async function load() {
   updateStatus();
   const start = location.hash && document.getElementById(location.hash.slice(1)) ? location.hash : worker && !state.terms.length ? "#setup" : "#overview";
   showPage(start);
+}
+
+/** Show which site this admin is for: the logo the crawl found, or the hostname. */
+async function renderSiteBrand() {
+  const el = $("#site-brand");
+  const url = state.config?.site?.url;
+  if (!el || !url) return;
+  let host; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { host = url; }
+  el.href = url;
+  el.textContent = host;
+  el.hidden = false;
+  const brand = await api.get("brand").catch(() => null);
+  if (brand?.logoUrl) {
+    const img = new Image();
+    img.alt = host; img.src = brand.logoUrl;
+    img.onload = () => { el.textContent = ""; el.append(img); };
+  }
 }
 
 function counts() {

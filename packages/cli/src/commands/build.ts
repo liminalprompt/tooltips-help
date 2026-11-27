@@ -53,7 +53,7 @@ export async function build() {
     if (!existsSync(custom)) writeFileSync(custom, customCssTemplate(note));
   };
   if (cfg.glossaryPages.enabled) {
-    const files = renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath);
+    const files = renderGlossaryFiles(bundle, brand, cfg.glossaryPages.basePath, cfg.help.enabled ? { helpBase: cfg.help.basePath, helpTitle: cfg.help.title } : {});
     writeFiles(files, cfg.glossaryPages.basePath, cfg.glossaryPages.outDir, "Glossary page styles.");
     console.log(pc.green(`${files.length - 1} glossary pages -> ${cfg.glossaryPages.outDir}`));
   }

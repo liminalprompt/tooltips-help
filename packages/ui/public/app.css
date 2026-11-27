@@ -35,10 +35,17 @@ pre code{background:none;color:inherit;padding:0}
 
 /* Top bar: wordmark, text links, one primary button */
 .top{border-bottom:1px solid var(--ink);background:var(--paper);position:sticky;top:0;z-index:3}
-.bar{display:flex;align-items:center;gap:28px;flex-wrap:wrap;min-height:60px}
+.bar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-height:60px}
 .brand{font:500 22px/1 var(--serif);letter-spacing:-.01em;text-decoration:none;padding:18px 0;white-space:nowrap}
 .brand .hl{margin-left:1px}
-.top nav{display:flex;gap:26px;flex-wrap:wrap}
+/* The site being worked on: its logo if the crawl found one, else its hostname. */
+.site{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--mono);color:var(--fg2);text-decoration:none;padding-left:16px;border-left:1px solid var(--rule);white-space:nowrap}
+.site img{height:18px;max-width:150px;display:block}
+/* The bar is one row: drop the secondary bits before anything wraps. */
+@media (max-width:1400px){#status{display:none}}
+@media (max-width:1150px){.site{display:none}}
+.site:hover{color:var(--ink)}
+.top nav{display:flex;gap:20px;flex-wrap:wrap}
 .top nav a{text-decoration:none;color:var(--fg2);font-size:14px;font-weight:500;padding:21px 0 19px;border-bottom:2px dotted transparent;white-space:nowrap}
 .top nav a:hover{color:var(--ink)}
 .top nav a.on{color:var(--ink);border-bottom-color:var(--ink)}

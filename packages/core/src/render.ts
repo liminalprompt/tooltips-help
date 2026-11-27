@@ -9,6 +9,11 @@ export function customCssTemplate(note: string): string {
   return `/* ${note}\n   This file is yours. tooltips.help never overwrites it.\n   The generated stylesheet sets these variables; override any of them here:\n     --primary  --text  --bg\n   Or restyle any selector you see in the generated file. */\n\n:root {\n  /* --primary: #2a5fd0; */\n}\n`;
 }
 
+/** Short cache-busting tag from the bundle's publish time, so a republish is seen at once despite the 5-minute page cache. */
+export function assetVersion(bundle: Bundle): string {
+  return `?v=${Date.parse(bundle.generatedAt || "") || Date.now()}`;
+}
+
 export function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
@@ -16,7 +21,12 @@ export function esc(s: string): string {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-function shell(brand: SiteBrand, opts: { title: string; cssHref: string; customHref: string; navHref: string; navLabel: string; body: string; jsonLd?: object; footer: string; script?: string; mdHref?: string }): string {
+/** A header link; `current` marks the page being rendered so the nav can show where you are. */
+export interface NavLink { href: string; label: string; current?: boolean }
+
+function shell(brand: SiteBrand, opts: { title: string; cssHref: string; customHref: string; homeHref: string; nav: NavLink[]; body: string; jsonLd?: object; footer: string; script?: string; mdHref?: string }): string {
+  const home = brand.logoUrl ? `<img src="${esc(brand.logoUrl)}" alt="${esc(brand.siteName)}">` : esc(brand.siteName);
+  const nav = opts.nav.map((l) => `<a href="${esc(l.href)}"${l.current ? ' aria-current="page"' : ""}>${esc(l.label)}</a>`).join("");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(opts.title)} | ${esc(brand.siteName)}</title>
@@ -26,7 +36,7 @@ ${opts.mdHref ? `<link rel="alternate" type="text/markdown" href="${opts.mdHref}
 <link rel="stylesheet" href="${opts.customHref}">
 ${opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd)}</script>` : ""}
 </head><body>
-<header>${brand.logoUrl ? `<a href="/"><img src="${esc(brand.logoUrl)}" alt="${esc(brand.siteName)}"></a>` : `<a href="/">${esc(brand.siteName)}</a>`}<a href="${opts.navHref}">${esc(opts.navLabel)}</a></header>
+<header><a class="home" href="${esc(opts.homeHref)}" title="Back to ${esc(brand.siteName)}">${home}</a><nav aria-label="Help pages">${nav}</nav></header>
 <main>${opts.body}</main>
 <footer>${opts.footer}</footer>
 ${opts.script ?? ""}
@@ -36,14 +46,25 @@ ${opts.script ?? ""}
 const baseCss = (brand: SiteBrand) => `
 :root{--primary:${brand.colors.primary};--text:${brand.colors.text};--bg:${brand.colors.background}}
 body{margin:0;font-family:${brand.fontFamily},system-ui,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
-header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(0,0,0,.08)}
-header img{height:28px}
+header{display:flex;align-items:center;gap:24px;padding:16px 20px;border-bottom:1px solid rgba(0,0,0,.08)}
+header .home{display:inline-flex;align-items:center;font-weight:600;text-decoration:none;color:var(--text)}
+header img{height:28px;display:block}
+header nav{display:flex;gap:18px;margin-left:auto;font-size:.95rem}
+header nav a{text-decoration:none;color:var(--text);opacity:.75;padding:4px 0;border-bottom:2px solid transparent}
+header nav a:hover{opacity:1}
+header nav a[aria-current]{opacity:1;border-bottom-color:var(--primary)}
 a{color:var(--primary)}
 footer{padding:24px 20px;font-size:.85rem;opacity:.7;text-align:center}
 `;
 
-export function renderGlossaryFiles(bundle: Bundle, brand: SiteBrand, basePath: string): OutFile[] {
+export function renderGlossaryFiles(bundle: Bundle, brand: SiteBrand, basePath: string, opts: { helpBase?: string; helpTitle?: string } = {}): OutFile[] {
   const terms = bundle.terms.filter((t) => t.approved && t.glossaryPage);
+  const homeHref = bundle.siteUrl ?? "/";
+  const v = assetVersion(bundle);
+  const nav: NavLink[] = [
+    ...(opts.helpBase ? [{ href: `${opts.helpBase}/`, label: opts.helpTitle ?? "Help center" }] : []),
+    { href: `${basePath}/`, label: "Glossary", current: true },
+  ];
   const css = baseCss(brand) + `
 main{max-width:720px;margin:0 auto;padding:48px 20px}
 h1{font-size:2rem;margin:0 0 .5rem}
@@ -63,13 +84,13 @@ ${t.aliases.length ? `<p><small>Also: ${t.aliases.map(esc).join(", ")}</small></
 ${faqs.length ? `<section class="faq"><h2>Related questions</h2>${faqs.map((f) => `<h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p>`).join("")}</section>` : ""}`;
     files.push({
       path: termHref(t), contentType: "text/html",
-      content: shell(brand, { title: t.term, cssHref: `${basePath}/glossary.css`, customHref: `${basePath}/custom.css`, navHref: `${basePath}/`, navLabel: "Glossary", body, footer: `${esc(brand.siteName)} glossary`, mdHref: `${basePath}/${slugify(t.term)}.md`,
+      content: shell(brand, { title: t.term, cssHref: `${basePath}/glossary.css${v}`, customHref: `${basePath}/custom.css${v}`, homeHref, nav, body, footer: `${esc(brand.siteName)} glossary`, mdHref: `${basePath}/${slugify(t.term)}.md`,
         jsonLd: { "@context": "https://schema.org", "@type": "DefinedTerm", name: t.term, description: t.definition, inDefinedTermSet: `${basePath}/` } }),
     });
   }
   const index = `<h1>Glossary</h1><p>${terms.length} terms used across ${esc(brand.siteName)}.</p>
 <ul class="index">${[...terms].sort((a, b) => a.term.localeCompare(b.term)).map((t) => `<li><a href="${termHref(t)}">${esc(t.term)}</a></li>`).join("")}</ul>`;
-  files.push({ path: `${basePath}/index.html`, contentType: "text/html", content: shell(brand, { title: "Glossary", cssHref: `${basePath}/glossary.css`, customHref: `${basePath}/custom.css`, navHref: `${basePath}/`, navLabel: "Glossary", body: index, footer: `${esc(brand.siteName)} glossary`, mdHref: `${basePath}/index.md` }) });
+  files.push({ path: `${basePath}/index.html`, contentType: "text/html", content: shell(brand, { title: "Glossary", cssHref: `${basePath}/glossary.css${v}`, customHref: `${basePath}/custom.css${v}`, homeHref, nav, body: index, footer: `${esc(brand.siteName)} glossary`, mdHref: `${basePath}/index.md` }) });
   return files;
 }
 
@@ -114,7 +135,12 @@ ${[...topics.entries()].map(([topic, fs]) => `<section id="topic-${slugify(topic
 <ul class="az">${terms.map((t) => `<li id="${t.id}"><a href="${termHref(t)}">${esc(t.term)}</a></li>`).join("")}</ul>`;
   const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.slice(0, 50).map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) };
   const script = opts.scriptSrc ? `<script src="${esc(opts.scriptSrc)}"${opts.endpoint ? ` data-endpoint="${esc(opts.endpoint)}"` : ""} defer></script>` : `<!-- add: <script src="/tooltips-help.js" data-endpoint="https://<worker>" defer></script> -->`;
-  const html = shell(brand, { title: opts.title, cssHref: `${opts.basePath}/help.css`, customHref: `${opts.basePath}/custom.css`, navHref: `${opts.basePath}/`, navLabel: opts.title, mdHref: `${opts.basePath}/index.md`, body: `<div data-st-help${opts.contactUrl ? ` data-contact="${esc(opts.contactUrl)}"` : ""}>${body}</div>`, jsonLd, footer: `${esc(brand.siteName)} · ${faqs.length} answers, ${terms.length} terms`, script });
+  const nav: NavLink[] = [
+    { href: `${opts.basePath}/`, label: opts.title, current: true },
+    ...(opts.glossaryBase ? [{ href: `${opts.glossaryBase}/`, label: "Glossary" }] : []),
+  ];
+  const v = assetVersion(bundle);
+  const html = shell(brand, { title: opts.title, cssHref: `${opts.basePath}/help.css${v}`, customHref: `${opts.basePath}/custom.css${v}`, homeHref: bundle.siteUrl ?? "/", nav, mdHref: `${opts.basePath}/index.md`, body: `<div data-st-help${opts.contactUrl ? ` data-contact="${esc(opts.contactUrl)}"` : ""}>${body}</div>`, jsonLd, footer: `${esc(brand.siteName)} · ${faqs.length} answers, ${terms.length} terms`, script });
   return [
     { path: `${opts.basePath}/help.css`, content: css, contentType: "text/css" },
     { path: `${opts.basePath}/index.html`, content: html, contentType: "text/html" },
