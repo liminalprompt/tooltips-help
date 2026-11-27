@@ -161,6 +161,34 @@ async function renderSetup() {
   $("#snippet-box").hidden = !st.counts.published;
   $("#snippet").textContent = st.snippet;
   $("#btn-copy").onclick = () => navigator.clipboard?.writeText(st.snippet).then(() => status("Copied."));
+  // Export / import: the reviewed state as one file, so a Worker deployed in another Cloudflare
+  // account (the site owner's, where routes on their zone can exist) picks up where this one left off.
+  const TRANSFER_KEYS = ["config", "terms", "faqs", "brand", "candidates", "size-suggestion", "digests", "pages"];
+  $("#btn-export").onclick = async () => {
+    status("Exporting…");
+    const entries = await Promise.all(TRANSFER_KEYS.map(async (k) => [k, k === "config" ? await api.config() : await api.get(k)]));
+    const payload = { tooltipsHelpExport: 1, exportedAt: new Date().toISOString(), from: st.origin, site: st.site?.url, state: Object.fromEntries(entries) };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: "application/json" }));
+    a.download = `tooltips-help-export-${(st.site?.url || "site").replace(/^https?:\/\//, "").replace(/[^a-z0-9.]+/gi, "-").replace(/-+$/, "")}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    status(`Exported ${entries.filter(([, v]) => v != null).length} parts.`);
+  };
+  $("#import-file").onchange = async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    let data; try { data = JSON.parse(await file.text()); } catch { return status("That file is not a tooltips.help export."); }
+    if (!data?.tooltipsHelpExport || !data.state) return status("That file is not a tooltips.help export.");
+    const have = state.terms.length || state.faqs.length;
+    if (have && !confirm(`Replace the ${state.terms.length} words and ${state.faqs.length} questions here with the export from ${data.site || data.from || "another Worker"}?`)) return;
+    status("Importing…");
+    for (const k of TRANSFER_KEYS) {
+      const v = data.state[k]; if (v == null) continue;
+      if (k === "config") { const cur = await api.config(); await api.put("config", { ...v, site: { ...v.site, url: cur?.site?.url || v.site?.url } }); }
+      else await api.put(k, v);
+    }
+    status("Imported. Review if you like, then Publish.");
+    setTimeout(() => location.reload(), 600);
+  };
   $("#btn-handoff").onclick = () => {
     const md = handoffMarkdown(st);
     const a = document.createElement("a");
@@ -210,6 +238,16 @@ async function renderSetup() {
  * built from this admin's state. The owner is often not that person, and the two pieces
  * (script tag; routes on the domain) can be done in either order without dead links.
  */
+const RELAY_JS = `export default {
+  async fetch(req) {
+    const url = new URL(req.url);
+    const upstream = new URL(url.pathname + url.search, "UPSTREAM");
+    const r = await fetch(upstream, { headers: { "User-Agent": "tooltips-help-relay/1", Accept: req.headers.get("Accept") || "*/*" } });
+    const h = new Headers(r.headers); h.delete("set-cookie");
+    return new Response(r.body, { status: r.status, headers: h });
+  },
+};`;
+
 function handoffMarkdown(st) {
   const cfg = state.config || {};
   const siteUrl = cfg.site?.url || st.site?.url || "";
@@ -233,6 +271,10 @@ function handoffMarkdown(st) {
     "The script stays silent on cart, checkout, account, login and admin paths, and on any page with a password or card field. Links inside tooltips are absolute and work whether or not Piece 2 is done.", "");
   if (wantFolder && pats.length) {
     L.push(`## Piece 2: help center and glossary as folders on ${host}`, "", `Goal: ${pagesOrigin}${help || gl}/ and the files at the root. The domain must be proxied through Cloudflare (orange cloud).`, "",
+      `**Same account check.** Routes only work when the Worker and the ${zone} zone are in the same Cloudflare account. If the zone lives in a different account, pick one:`, "",
+      `- *Relay (recommended, about 15 minutes, nothing moves).* In the zone's account create a Worker named \`tooltips-help-relay\` with the code below, then add the five routes to that Worker instead. It fetches the same path from ${origin} and returns it; the admin, the content and the costs stay where they are.`, "",
+      "```js", RELAY_JS.replace("UPSTREAM", origin), "```", "",
+      `- *Move.* The owner clicks "Export progress" on this Install page; you deploy tooltips.help in the zone's account (Deploy to Cloudflare button, or \`pnpm run deploy\` from the repo), open its /admin, set a password, click "Import progress" with that file, then Publish, and use that Worker's address from then on.`, "",
       `1. Cloudflare dashboard > Workers & Pages > the \`${origin.replace(/^https?:\/\//, "").split(".")[0]}\` Worker > Settings > Domains & Routes > Add > Route. Zone \`${zone}\`. Add each of these routes:`, "", "```",
       ...pats.map((p) => `${host}${p}`), "```", "",
       `   Use the \`${host}\` host exactly as written: it is the host the site answers on. Do not add \`${host}/*\`; that would hand the whole site to the Worker.`, "",

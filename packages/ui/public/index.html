@@ -118,6 +118,7 @@
       <div class="body">
         <pre><code id="snippet"></code></pre>
         <div class="row"><button class="btn quiet" id="btn-copy">Copy</button><a class="btn quiet" id="btn-wp" href="/api/wp-plugin" download>WordPress plugin</a><button id="btn-check-install" class="btn">Check my site</button><button class="btn quiet" id="btn-handoff" title="A Markdown file with every step for the person who edits your site and your Cloudflare zone">Developer handoff</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn quiet" id="btn-export" title="Everything reviewed, as one JSON file: words, questions, framings, crawl and brand. Import it into a fresh deploy of this Worker in another Cloudflare account.">Export progress</button><label class="btn quiet" for="import-file" title="Load an export into this Worker. Replaces what is here.">Import progress</label><input type="file" id="import-file" accept="application/json,.json" hidden><span class="mono dim" id="transfer-note">Moving to another Cloudflare account? Deploy the Worker there, then import this export in its admin.</span></div>
         <div id="install-check"></div>
         <p class="mono dim" id="links"></p>
       </div>
