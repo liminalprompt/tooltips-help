@@ -1,0 +1,12 @@
+# tooltips.help
+
+> Reviewed tooltips, static glossary pages, a searchable help center and llms.txt files for any website, published from one Cloudflare Worker in the site owner's own account. Open source (Apache-2.0). No hosted service and no telemetry.
+
+tooltips.help crawls a website, proposes the terms its visitors may not know plus a set of FAQs, and lets the owner review them one card at a time. Publishing writes tooltips for the site, static glossary pages, a help center with search, and files for AI assistants (llms.txt, llms-full.txt, a JSON feed and Markdown copies of each page). Personalization is off by default; when on, a model only picks among framings the owner already approved and never writes copy.
+
+Status: early preview. The crawl and the glossary have been run against a live site and work. The tooltips are built but not yet fully tested on a live site. The source is not public yet.
+
+## Pages
+
+- [Home](https://tooltips.help/): what it does, how the four steps work (crawl, review, publish, add one script tag), and how it differs from a hosted help center
+- [FAQ](https://tooltips.help/faq): setup, hosting, cost, privacy, what visitors and AI assistants see, the CLI, and status

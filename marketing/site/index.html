@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tooltips.help</title>
 <meta name="description" content="Quality help content for any website, readable by your users' favorite AI assistant too. Open source, one Cloudflare Worker in your own account.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" href="https://tooltips.help/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tooltips.help">
+<meta property="og:title" content="tooltips.help">
+<meta property="og:description" content="Quality help content for any website, readable by your users' favorite AI assistant too. Open source, one Cloudflare Worker in your own account.">
+<meta property="og:url" content="https://tooltips.help/">
+<meta property="og:image" content="https://tooltips.help/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The tooltips.help wordmark and the line: Quality help content for any website, readable by your users' favorite AI assistant too.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="tooltips.help">
+<meta name="twitter:description" content="Quality help content for any website, readable by your users' favorite AI assistant too. Open source, one Cloudflare Worker in your own account.">
+<meta name="twitter:image" content="https://tooltips.help/og-image.png">
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -363,6 +381,8 @@
   .faq .tablewrap { max-width: 800px; margin: 12px 0 16px; }
   nav.top a[aria-current="page"] { text-decoration: underline; }
   .start .status { margin-top: 0; }
+  .figs { gap: 28px; }
+  @media (min-width: 860px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -373,8 +393,7 @@
     <nav class="top" aria-label="Page">
       <a href="#how">How it works</a>
       <a href="#compare">Compare</a>
-      <a href="faq.html">FAQ</a>
-      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+      <a href="/faq">FAQ</a>
     </nav>
   </div>
 </header>
@@ -390,21 +409,13 @@
         <p class="lede">Quality help content for any website, readable by your users' favorite AI assistant too.</p>
       </div>
       <div class="actions">
-        <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help/tree/main/packages/worker">Deploy to Cloudflare</a>
+        <a class="btn" href="/faq">Read the FAQ</a>
         <a href="#how">How it works</a>
       </div>
     </div>
     <figure>
-      <div class="figure">
-        <div class="bar"><span>example.com/shipping</span><span>your site</span></div>
-        <div class="body">
-          <p class="sample">Orders placed before 2pm ship in the same <span class="term lit">fulfillment window</span>.</p>
-          <div class="tip" role="group" aria-label="Fulfillment window">
-            <span class="t"><span class="lnk">Fulfillment window</span></span>
-            <span class="d">The time between when you place an order and when it leaves our warehouse.</span>
-          </div>
-        </div>
-      </div>
+      <div class="figure"><img src="img/tooltip-live.png" width="1360" height="540" alt="A tooltip open over the words fulfillment window on a demo shipping page. The definition reads: The time between when you place an order and when it leaves our warehouse." style="display:block;width:100%;height:auto" loading="lazy"></div>
+      <figcaption>The real client script on a demo page, with sample data.</figcaption>
     </figure>
   </div>
 </section>
@@ -459,39 +470,8 @@
           <p>One card per word, with a real sentence from your site. Keep or skip with the arrow keys, or edit in place.</p>
         </div>
         <figure>
-          <div class="figure card">
-            <div class="bar"><span>Review · words</span><span>1 of 6</span></div>
-            <div class="body">
-              <div class="head">
-                <div>
-                  <div class="word">Fulfillment window</div>
-                  <p class="alias">also: fulfillment windows</p>
-                </div>
-                <span class="badge">proposed</span>
-              </div>
-              <p class="def">The time between when you place an order and when it leaves our warehouse.</p>
-              <p class="src">
-                <span class="label">From your site</span>
-                <q>Orders placed before 2pm ship in the same <span class="term lit">fulfillment window</span>.</q>
-                <span class="where">Shipping · example.com/shipping</span>
-              </p>
-              <div class="pages">
-                <span class="label">Where it shows</span>
-                <ul>
-                  <li><span class="tick" aria-hidden="true"></span>Shipping</li>
-                  <li><span class="tick" aria-hidden="true"></span>FAQ</li>
-                  <li><span class="tick" aria-hidden="true"></span>Home</li>
-                </ul>
-              </div>
-            </div>
-            <div class="foot">
-              <div class="keys" aria-hidden="true"><kbd>←</kbd><span class="muted" style="font-size:13px">skip</span><kbd>→</kbd><span class="muted" style="font-size:13px">keep</span></div>
-              <div style="display:flex;gap:8px">
-                <span class="btn ghost" aria-hidden="true">Skip</span>
-                <span class="btn" aria-hidden="true">Keep</span>
-              </div>
-            </div>
-          </div>
+          <div class="figure"><img src="img/review-deck.png" width="2760" height="1440" alt="The review deck at card 3 of 6: the word Restock notice, its definition, a sentence from the site with the word highlighted, and Skip and Keep buttons, with the pages it shows on at the right." style="display:block;width:100%;height:auto" loading="lazy"></div>
+          <figcaption>The review deck from the demo, with sample data.</figcaption>
         </figure>
       </li>
 
@@ -528,45 +508,12 @@
     <h2>Visitors get an underline, a tooltip, and a glossary page.</h2>
     <div class="figs">
       <figure>
-        <div class="figure">
-          <div class="bar"><span>On the page</span><span>&nbsp;</span></div>
-          <div class="body">
-            <p class="sample">Orders placed before 2pm ship in the same <span class="term">fulfillment window</span>. Sign up for a <span class="term">restock notice</span> on anything sold out.</p>
-          </div>
-        </div>
-        <figcaption>The first mention of each approved word.</figcaption>
-      </figure>
-      <figure>
-        <div class="figure">
-          <div class="bar"><span>On hover, focus or tap</span><span>&nbsp;</span></div>
-          <div class="body">
-            <p class="sample" style="margin-bottom:0">Sign up for a <span class="term lit">restock notice</span> on anything sold out.</p>
-            <div class="tip" role="group" aria-label="Restock notice">
-              <span class="t"><span class="lnk">Restock notice</span></span>
-              <span class="d">The email we send when an out-of-stock item is available again.</span>
-            </div>
-          </div>
-        </div>
+        <div class="figure"><img src="img/tooltip-store-credit.png" width="1360" height="540" alt="A tooltip open over the words store credit on a demo page. The definition reads: A balance on your account you can spend on future orders instead of a refund." style="display:block;width:100%;height:auto" loading="lazy"></div>
         <figcaption>Mouse, keyboard and touch all work.</figcaption>
       </figure>
       <figure>
-        <div class="figure gloss">
-          <div class="bar"><span>example.com/glossary/restock-notice</span><span>&nbsp;</span></div>
-          <div class="body">
-            <p class="crumbs">Glossary › R</p>
-            <h4>Restock notice</h4>
-            <p class="alias">also: restock notices</p>
-            <p class="p">The email we send when an out-of-stock item is available again.</p>
-            <div class="rel">
-              <span class="label">Related questions</span>
-              <ul>
-                <li><span class="lnk">How long does shipping take?</span></li>
-                <li><span class="lnk">Can I return an item?</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        <figcaption>A static page in your site's own font and colors.</figcaption>
+        <div class="figure"><img src="img/glossary-page.png" width="1600" height="420" alt="A glossary page for Restock notice, built by the tool from the demo data, with the definition and the alias restock notices." style="display:block;width:100%;height:auto" loading="lazy"></div>
+        <figcaption>A static page the build writes for each word.</figcaption>
       </figure>
     </div>
   </div>
@@ -578,7 +525,7 @@
       <h2>Every word can have five framings. You approve all of them.</h2>
       <p>Each framing says the same thing as the definition, for a different reader. Turn personalization on and rules or a small decision model pick one per visitor. The model only chooses. It never writes copy.</p>
       <p>It is off by default, and with it off tooltips make no model calls. It works from a small first-party session record, and it reads no cookies and sets no identifiers.</p>
-      <p><a href="faq.html#what-is-personalization">How personalization works</a></p>
+      <p><a href="/faq#what-is-personalization">How personalization works</a></p>
     </div>
     <pre class="keep" aria-label="The five framings"><code>plain   a first-time visitor
 value   why it matters to them
@@ -593,7 +540,7 @@ resume  a returning visitor</code></pre>
     <div>
       <h2>Assistants get the same answers, as plain text.</h2>
       <p>Every publish also writes the reviewed deck as text, so ChatGPT, Claude and the rest can quote your own words instead of guessing. No model in this path, and no chatbot on your site.</p>
-      <p><a href="faq.html#assistants">How the files reach your domain</a></p>
+      <p><a href="/faq#assistants">How the files reach your domain</a></p>
     </div>
     <pre aria-label="Files for assistants"><code>/llms.txt
 /llms-full.txt
@@ -629,17 +576,17 @@ resume  a returning visitor</code></pre>
   <div class="wrap cols">
     <div>
       <h2>Install one Worker in your own Cloudflare account.</h2>
-      <p><a class="deploy" href="https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help/tree/main/packages/worker"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a></p>
+      <p class="muted"><b>Source opens soon.</b> The one-click Deploy to Cloudflare button goes here when it does.</p>
       <ol>
         <li><b>Open the admin</b> at your Worker's address and set a password.</li>
         <li><b>Crawl</b> your site, then <b>Generate</b>.</li>
         <li><b>Review</b> the cards.</li>
         <li><b>Publish</b>, then add the script tag.</li>
       </ol>
-      <p>Prefer a terminal? The CLI runs the same pipeline. <a href="faq.html#cli">CLI commands</a>.</p>
+      <p>Prefer a terminal? The CLI runs the same pipeline and is not published yet. <a href="/faq#cli">CLI commands</a>.</p>
     </div>
     <div class="status">
-      <p><b>Status.</b> Builds and runs end to end on sample data. Not yet run against a live site or a real Cloudflare account. <a href="faq.html#status">Known gaps</a>.</p>
+      <p><b>Status.</b> Early preview. The crawl and the glossary have been run against a live site and work; the tooltips are built but not yet fully tested on one. The source opens soon. <a href="/faq#status">Known gaps</a>.</p>
     </div>
   </div>
 </section>
@@ -650,9 +597,8 @@ resume  a returning visitor</code></pre>
   <div class="wrap">
     <span><span class="wordmark" style="font-size:18px">tooltips.<span class="tld">help</span></span> · Apache-2.0</span>
     <nav aria-label="Footer">
-      <a href="faq.html">FAQ</a>
-      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
-      <a href="https://github.com/liminalprompt/tooltips-help/tree/main/docs">Docs</a>
+      <a href="/faq">FAQ</a>
+      <span style="display:inline-block;padding:4px 0">Source opens soon</span>
     </nav>
   </div>
 </footer>

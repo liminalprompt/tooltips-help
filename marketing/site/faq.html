@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FAQ · tooltips.help</title>
 <meta name="description" content="Questions and answers about tooltips.help: setup, hosting, cost, privacy, what visitors and AI assistants see, and the CLI.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" href="https://tooltips.help/faq">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tooltips.help">
+<meta property="og:title" content="FAQ · tooltips.help">
+<meta property="og:description" content="Questions and answers about tooltips.help: setup, hosting, cost, privacy, what visitors and AI assistants see, and the CLI.">
+<meta property="og:url" content="https://tooltips.help/faq">
+<meta property="og:image" content="https://tooltips.help/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The tooltips.help wordmark and the line: Quality help content for any website, readable by your users' favorite AI assistant too.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FAQ · tooltips.help">
+<meta name="twitter:description" content="Questions and answers about tooltips.help: setup, hosting, cost, privacy, what visitors and AI assistants see, and the CLI.">
+<meta name="twitter:image" content="https://tooltips.help/og-image.png">
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -390,12 +408,11 @@
 
 <header class="site">
   <div class="wrap">
-    <a class="wordmark" href="index.html">tooltips.<span class="tld">help</span></a>
+    <a class="wordmark" href="/">tooltips.<span class="tld">help</span></a>
     <nav class="top" aria-label="Page">
-      <a href="index.html#how">How it works</a>
-      <a href="index.html#compare">Compare</a>
-      <a href="faq.html" aria-current="page">FAQ</a>
-      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+      <a href="/#how">How it works</a>
+      <a href="/#compare">Compare</a>
+      <a href="/faq" aria-current="page">FAQ</a>
     </nav>
   </div>
 </header>
@@ -405,7 +422,7 @@
 <section class="faq-head">
   <div class="wrap">
     <h1>Questions and answers.</h1>
-    <p class="lede">Everything here comes from the project's README and <a href="https://github.com/liminalprompt/tooltips-help/tree/main/docs">docs</a>. Press <kbd>/</kbd> to filter.</p>
+    <p class="lede">Everything here comes from the project's README and docs. Press <kbd>/</kbd> to filter.</p>
   </div>
 </section>
 
@@ -424,7 +441,7 @@
     </nav>
   </div>
 </div>
-<p class="wrap none" id="none" hidden>No questions match. <a href="https://github.com/liminalprompt/tooltips-help/issues">Ask on GitHub</a>.</p>
+<p class="wrap none" id="none" hidden>No questions match. Issues open with the source.</p>
 
 <section class="index" aria-label="Index of questions">
   <div class="wrap">
@@ -590,7 +607,7 @@ style-src   'self' 'unsafe-inline';</code></pre>
     
     </article><article class="q" id="what-could-cost-money">
     <h3>What could cost money? <a class="anchor" href="#what-could-cost-money" aria-label="Link to this question">#</a></h3>
-    <p>Two optional models need a Workers Paid plan: the <code>--quality</code> copywriting model, and <code>glm-5.3-flash</code>, a larger digest model for very large sites. With personalization off, tooltips make no model calls. With the decision model on, each word costs one small call per session shape, cached for 30 minutes. Help search makes a similar call when retrieval alone cannot settle a query, cached per query for an hour. The project's <a href="https://github.com/liminalprompt/tooltips-help/blob/main/docs/limits-and-costs.md">limits and costs</a> page lists the Cloudflare free-tier numbers it was written against, with a note to re-check them.</p>
+    <p>Two optional models need a Workers Paid plan: the <code>--quality</code> copywriting model, and <code>glm-5.3-flash</code>, a larger digest model for very large sites. With personalization off, tooltips make no model calls. With the decision model on, each word costs one small call per session shape, cached for 30 minutes. Help search makes a similar call when retrieval alone cannot settle a query, cached per query for an hour. The project's limits and costs page lists the Cloudflare free-tier numbers it was written against, with a note to re-check them.</p>
 
     
     </article><article class="q" id="what-is-personalization">
@@ -690,7 +707,7 @@ style-src   'self' 'unsafe-inline';</code></pre>
     
     </article><article class="q" id="what-should-i-add-before-a-high-traffic-deployment">
     <h3>What should I add before a high-traffic deployment? <a class="anchor" href="#what-should-i-add-before-a-high-traffic-deployment" aria-label="Link to this question">#</a></h3>
-    <p>Enable the optional <code>RATE_LIMIT</code> binding in <code>wrangler.toml</code>. It limits each IP to 60 requests a minute on <code>/decide</code>, <code>/search</code> and <code>/events</code>, which bounds how many model calls one visitor can cause. The other protections are always on: <code>/events</code> caps bodies at 64 KB and drops unknown term ids and event types, and <code>/decide</code> rejects malformed bodies. See <a href="https://github.com/liminalprompt/tooltips-help/blob/main/docs/security-and-privacy.md">security and privacy</a>.</p>
+    <p>Enable the optional <code>RATE_LIMIT</code> binding in <code>wrangler.toml</code>. It limits each IP to 60 requests a minute on <code>/decide</code>, <code>/search</code> and <code>/events</code>, which bounds how many model calls one visitor can cause. The other protections are always on: <code>/events</code> caps bodies at 64 KB and drops unknown term ids and event types, and <code>/decide</code> rejects malformed bodies. See the project's security and privacy page.</p>
     </article>
   </div>
 </section>
@@ -701,9 +718,8 @@ style-src   'self' 'unsafe-inline';</code></pre>
 
     <article class="q" id="how-do-i-run-it-from-a-terminal">
     <h3>How do I run it from a terminal? <a class="anchor" href="#how-do-i-run-it-from-a-terminal" aria-label="Link to this question">#</a></h3>
-    <p>The CLI drives the same pipeline, which is useful in CI or for sites that need a local crawler. It needs a Cloudflare API token with Workers AI, Workers KV, Workers Scripts, AI Search edit and run, and Account Analytics read.</p>
-<pre><code>npm i -g tooltips-help
-export CLOUDFLARE_API_TOKEN=...
+    <p>The CLI drives the same pipeline, which is useful in CI or for sites that need a local crawler. It is built but not published to npm yet, so <code>npm i -g tooltips-help</code> does not work today. When it is published, this is the command list. It needs a Cloudflare API token with Workers AI, Workers KV, Workers Scripts, AI Search edit and run, and Account Analytics read.</p>
+<pre><code>export CLOUDFLARE_API_TOKEN=...
 tooltips-help init https://example.com
 # fill in cloudflare.accountId in tooltips-help.config.json
 tooltips-help crawl
@@ -715,6 +731,7 @@ tooltips-help deploy</code></pre>
     
     </article><article class="q" id="can-i-try-the-review-ui-without-crawling-anything">
     <h3>Can I try the review UI without crawling anything? <a class="anchor" href="#can-i-try-the-review-ui-without-crawling-anything" aria-label="Link to this question">#</a></h3>
+<p>Yes, from a clone of the source, which is private for now. Once it opens:</p>
 <pre><code>pnpm install &amp;&amp; pnpm build
 cd examples/demo &amp;&amp; node ../../packages/cli/dist/bin.js review</code></pre>
 
@@ -738,7 +755,7 @@ cd examples/demo &amp;&amp; node ../../packages/cli/dist/bin.js review</code></p
 
     <article class="q" id="is-it-production-ready">
     <h3>Is it production-ready? <a class="anchor" href="#is-it-production-ready" aria-label="Link to this question">#</a></h3>
-    <p>It builds and runs end to end on sample data. The hosted admin and the CLI share one pipeline. It has not yet been run against a live site or a real Cloudflare account.</p>
+    <p>Not yet. This is an early preview. The crawl and the glossary have been run against a live site and work. The tooltips are built but not yet fully tested on a live site. The hosted admin and the CLI share one pipeline, and it builds and runs end to end on sample data.</p>
 
     
     </article><article class="q" id="known-gaps">
@@ -747,7 +764,7 @@ cd examples/demo &amp;&amp; node ../../packages/cli/dist/bin.js review</code></p
       <li>The AI Search item upload follows the docs but is unexercised against a live instance.</li>
       <li>Analytics retention is Cloudflare's fixed three months and cannot be shortened. Sites that must not keep search text should set search logging to counts or none.</li>
     </ul>
-    <p>Source, issues and docs are on <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>.</p>
+    <p>The source, issues and docs will be on GitHub when the source opens.</p>
     </article>
   </div>
 </section>
@@ -758,9 +775,8 @@ cd examples/demo &amp;&amp; node ../../packages/cli/dist/bin.js review</code></p
   <div class="wrap">
     <span><span class="wordmark" style="font-size:18px">tooltips.<span class="tld">help</span></span> · Apache-2.0</span>
     <nav aria-label="Footer">
-      <a href="index.html">Home</a>
-      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
-      <a href="https://github.com/liminalprompt/tooltips-help/tree/main/docs">Docs</a>
+      <a href="/">Home</a>
+      <span style="display:inline-block;padding:4px 0">Source opens soon</span>
     </nav>
   </div>
 </footer>
