@@ -45,7 +45,7 @@
         </select></label>
         <p class="mono dim" style="margin-top:6px">Also matches: ${(t.aliases || []).map(esc).join(", ") || "nothing else"}</p>
       </section>
-      ${faqs.length ? `<section><h3>Related question${faqs.length === 1 ? "" : "s"}</h3>${faqs.map((f) => `<p class="serif" style="font-size:17px">${esc(f.question)} <span class="mono dim">${f.approved ? "included" : "excluded"}</span></p>`).join("")}</section>` : ""}`;
+      ${faqs.length ? `<section><h3>Related question${faqs.length === 1 ? "" : "s"}</h3>${faqs.map((f) => `<p class="serif" style="font-size:17px">${esc(f.question)} <span class="mono dim">${isKept(f) ? "included" : f.reviewed ? "excluded" : "not reviewed"}</span></p>`).join("")}</section>` : ""}`;
   }
   function wireDetails(root, t) {
     root.querySelectorAll("[data-page]").forEach((cb) => (cb.onchange = () => {
@@ -180,8 +180,8 @@
 
   function finish() {
     clearSide();
-    const kept = state.terms.filter((t) => t.approved).length;
-    const pages = state.terms.filter((t) => t.approved && t.glossaryPage).length;
+    const kept = state.terms.filter(isKept).length;
+    const pages = state.terms.filter((t) => isKept(t) && t.glossaryPage).length;
     const worker = state.status?.mode === "worker";
     stage.innerHTML = `
       <div class="tcard stopcard">

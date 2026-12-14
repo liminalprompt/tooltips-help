@@ -1,4 +1,4 @@
-import type { Bundle, Config } from "@tooltips-help/core";
+import { isKept, type Bundle, type Config } from "@tooltips-help/core";
 import { requireToken } from "./state.js";
 
 /**
@@ -21,8 +21,8 @@ export async function syncAiSearchItems(cfg: Config, bundle: Bundle, log: (s: st
   }
 
   const wanted = new Map<string, string>();
-  for (const f of bundle.faqs.filter((f) => f.approved)) wanted.set(`${f.id}.md`, `# ${f.question}\n\nTopic: ${f.topic}\n\n${f.answer}`);
-  for (const t of bundle.terms.filter((t) => t.approved)) wanted.set(`${t.id}.md`, `# ${t.term}\n\nAlso: ${t.aliases.join(", ")}\n\n${t.definition}`);
+  for (const f of bundle.faqs.filter(isKept)) wanted.set(`${f.id}.md`, `# ${f.question}\n\nTopic: ${f.topic}\n\n${f.answer}`);
+  for (const t of bundle.terms.filter(isKept)) wanted.set(`${t.id}.md`, `# ${t.term}\n\nAlso: ${t.aliases.join(", ")}\n\n${t.definition}`);
 
   let up = 0, del = 0;
   for (const [key, content] of wanted) {

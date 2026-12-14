@@ -2,15 +2,15 @@ import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import pc from "picocolors";
-import { renderGlossaryFiles, renderHelpFiles, renderAgentFiles, robotsSnippet, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
+import { isKept, renderGlossaryFiles, renderHelpFiles, renderAgentFiles, robotsSnippet, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
 import { loadConfig, readState, writeState } from "../state.js";
 
 /** Emit the reviewed bundle, the client script, the Worker, and the static pages into dist/. */
 export async function build() {
   const cfg = loadConfig();
-  const terms = (readState<Term[]>("terms") ?? []).filter((t) => t.approved);
-  const faqs = (readState<Faq[]>("faqs") ?? []).filter((f) => f.approved);
-  if (!terms.length) throw new Error("No approved terms. Run generate and review first.");
+  const terms = (readState<Term[]>("terms") ?? []).filter(isKept);
+  const faqs = (readState<Faq[]>("faqs") ?? []).filter(isKept);
+  if (!terms.length) throw new Error("No kept terms. Run generate, then review and keep some.");
 
   const bundle: Bundle = {
     version: 1,

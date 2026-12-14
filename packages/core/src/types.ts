@@ -24,7 +24,10 @@ export interface Term {
     faqMentions: number;
   };
   score: number;
+  /** Starting default is true at generation. Publishes only together with reviewed (see isKept). */
   approved: boolean;
+  /** Set by the owner's Keep or Skip in review. Unset means not reached yet, so the word does not publish. */
+  reviewed?: boolean;
   relatedFaqIds: string[];
   /** One real sentence from the site containing the term, shown on the review card. */
   example?: { sentence: string; url: string; title: string };
@@ -50,7 +53,10 @@ export interface Faq {
   /** Short grouping label for the help center, e.g. "Shipping", "Billing". */
   topic: string;
   sourceUrls: string[];
+  /** Starting default is true at generation. Publishes only together with reviewed (see isKept). */
   approved: boolean;
+  /** Set when the owner includes or excludes the question in review. Unset means not reviewed, so it does not publish. */
+  reviewed?: boolean;
 }
 
 /** Help-center search. The client sends lexical candidates; Clef picks or declines. */

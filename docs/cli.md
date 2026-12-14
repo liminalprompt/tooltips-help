@@ -36,7 +36,7 @@ wrangler.toml               written by init; deploy fills in the KV id
 .tooltips-help/
   pages.json                [{ url, title, text, wordCount }]
   digests.json              [{ url, summary, terms }]
-  faqs.json                 [{ id, question, answer, topic, sourceUrls, approved }]
+  faqs.json                 [{ id, question, answer, topic, sourceUrls, approved, reviewed }]
   size-suggestion.json      { pages, candidates, candidatesOnThreePlusPages, suggested, projectedCoverage, reasoning }
   terms.json                [Term]  (see core/src/types.ts)
   brand.json                { siteName, fontFamily, colors, logoUrl, faviconUrl }
