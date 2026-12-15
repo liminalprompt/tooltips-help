@@ -71,4 +71,32 @@ Useful during dev: `wrangler dev` exposes a local explorer at `/cdn-cgi/local/ex
 
 ## Releasing
 
-Not set up yet. The plan: version the five packages together, publish `tooltips-help` (the CLI) to npm, and tag the repo so the Deploy to Cloudflare button points at a known commit. The button needs the repository to be public or connected to the deploying account.
+Only the CLI is published to npm, as the unscoped package `tooltips-help` (from `packages/cli`). The other packages stay private to the workspace: `@tooltips-help/core` is bundled into the CLI, and the files the CLI reads from sibling packages in the repo (the review UI from `packages/ui/public`, the client script, the Worker bundle and the prompts) are copied into the package's `assets/` folder. `packages/cli/scripts/pack-assets.mjs` does both as the `prepack` step and cleans up afterwards. The root `package.json` is named `tooltips-help-workspace` so it does not clash with the CLI's name; it is private and never published.
+
+Publishing waits for Dan's yes. Until then, stop after step 3.
+
+1. Set the same version in every `package.json` and in `.version()` in `packages/cli/src/bin.ts`.
+2. Build and pack. Pack with pnpm, not npm: pnpm runs the prepack step and rewrites any `workspace:` ranges.
+
+   ```bash
+   pnpm install --frozen-lockfile && pnpm build && pnpm test
+   cd packages/cli && pnpm pack --pack-destination /tmp/pack
+   ```
+
+3. Check the tarball before publishing:
+
+   ```bash
+   tar -xzOf /tmp/pack/tooltips-help-0.1.0.tgz package/package.json | grep -n 'workspace:'   # must print nothing
+   tar -tzf /tmp/pack/tooltips-help-0.1.0.tgz   # dist/bin.js, assets/ui, assets/client, assets/worker, assets/prompts, LICENSE, README.md
+   npm i -g /tmp/pack/tooltips-help-0.1.0.tgz --prefix /tmp/x
+   mkdir /tmp/try && cd /tmp/try
+   PATH=/tmp/x/bin:$PATH tooltips-help --help
+   PATH=/tmp/x/bin:$PATH tooltips-help init https://example.com
+   cp -r <repo>/examples/demo/.tooltips-help .
+   PATH=/tmp/x/bin:$PATH tooltips-help build    # dist/bundle.json, dist/tooltips-help.js, dist/worker.js, no "not built yet" lines
+   PATH=/tmp/x/bin:$PATH tooltips-help review   # http://localhost:4848 answers 200
+   ```
+
+   Run this check outside the repo (or with the clone moved) so nothing resolves from the sibling packages.
+4. Publish (Dan): `cd packages/cli && pnpm publish`. `publishConfig.access` is already `public`.
+5. Tag the commit `v0.1.0` and create a GitHub release from the tag, so the Deploy to Cloudflare button and the npm version point at the same commit. The button needs the repository to be public or connected to the deploying account.

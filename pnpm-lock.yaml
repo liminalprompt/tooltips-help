@@ -23,9 +23,6 @@ importers:
 
   packages/cli:
     dependencies:
-      '@tooltips-help/core':
-        specifier: workspace:*
-        version: link:../core
       cheerio:
         specifier: ^1.0.0
         version: 1.2.0
@@ -42,6 +39,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@tooltips-help/core':
+        specifier: workspace:*
+        version: link:../core
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       tsx:
         specifier: ^4.19.0
         version: 4.23.15

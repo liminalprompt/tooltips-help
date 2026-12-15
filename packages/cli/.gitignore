@@ -1,0 +1,4 @@
+# Written on pack by scripts/pack-assets.mjs
+/assets/
+/LICENSE
+*.tgz

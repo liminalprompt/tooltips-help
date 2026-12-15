@@ -1,5 +1,5 @@
 {
-  "name": "tooltips-help",
+  "name": "tooltips-help-workspace",
   "private": true,
   "version": "0.1.0",
   "description": "Self-hosted, personalized glossary tooltips for any website. Crawl, generate, review, deploy to your own Cloudflare account.",

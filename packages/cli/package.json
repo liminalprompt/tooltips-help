@@ -1,17 +1,50 @@
 {
-  "name": "@tooltips-help/cli",
+  "name": "tooltips-help",
   "version": "0.1.0",
+  "description": "Crawl a website, review a glossary and FAQs one card at a time, and publish them as tooltips, glossary pages and a help center from a Worker in your own Cloudflare account.",
+  "keywords": [
+    "tooltips",
+    "glossary",
+    "faq",
+    "help-center",
+    "cloudflare",
+    "workers",
+    "cli"
+  ],
+  "homepage": "https://tooltips.help",
+  "bugs": {
+    "url": "https://github.com/liminalprompt/tooltips-help/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liminalprompt/tooltips-help.git",
+    "directory": "packages/cli"
+  },
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "tooltips-help": "./dist/bin.js"
   },
+  "files": [
+    "dist",
+    "assets",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "dev": "tsx src/bin.ts"
+    "dev": "tsx src/bin.ts",
+    "prepack": "node scripts/pack-assets.mjs",
+    "postpack": "node scripts/pack-assets.mjs --clean && tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@tooltips-help/core": "workspace:*",
     "cheerio": "^1.0.0",
     "commander": "^15.0.0",
     "crawlee": "^3.11.0",
@@ -19,6 +52,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tooltips-help/core": "workspace:*",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.0"
   }
 }

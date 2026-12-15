@@ -1,9 +1,13 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const promptsDir = join(here, "..", "src", "prompts");
+// From packages/core/dist the prompts are in ../src/prompts. When core is bundled into the published CLI,
+// this file runs from the CLI's dist/ and the prompts ship in ../assets/prompts.
+const promptsDir =
+  [join(here, "..", "src", "prompts"), join(here, "..", "assets", "prompts")].find((d) => existsSync(join(d, "digest.md"))) ??
+  join(here, "..", "src", "prompts");
 
 export type PromptName = "digest" | "faqs" | "terms" | "variants" | "brand";
 
