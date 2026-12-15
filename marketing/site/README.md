@@ -22,6 +22,8 @@ The site is set up as a noindexed preview while the source repo is private and t
 
 There are no GitHub links, no Deploy to Cloudflare buttons and no working `npm i -g` line on purpose.
 
+The contact address is `start@tooltips.help`, in the footer of both pages and in the Get started section of the home page. It stays when the repo goes public.
+
 ### Restore when the repo goes public
 
 1. Header nav and footer: GitHub (`https://github.com/liminalprompt/tooltips-help`) and Docs (`https://github.com/liminalprompt/tooltips-help/tree/main/docs`).

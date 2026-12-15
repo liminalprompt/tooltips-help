@@ -1,5 +1,13 @@
 # tooltips.help
 
+<img src="marketing/site/img/review-deck.gif" width="960" alt="The review deck: one card at a time, each showing a proposed term, its definition and a sentence from the site, with Keep and Skip buttons.">
+
+<img src="marketing/site/img/tooltip-live.png" width="960" alt="A tooltip open over the phrase fulfillment window on a demo shipping page.">
+
+Both images are from the demo, with sample data from `examples/demo` (see [marketing/site/README.md](marketing/site/README.md)).
+
+Project site: https://tooltips.help
+
 Crawls a website, proposes a list of terms its visitors may not know plus a set of FAQs, lets the site owner review them one card at a time, and publishes the result as tooltips on the site, static glossary pages, and a help center with search. Runs as a single Cloudflare Worker in the site owner's own account. The site itself can be hosted anywhere.
 
 Landing page: [marketing/site/index.html](marketing/site/index.html). Docs for developers are in [docs/](docs/). Start with [docs/architecture.md](docs/architecture.md). Crawl your site, generate FAQs and a glossary, review every word, then deploy to **your own Cloudflare account**. No hosted service, no telemetry, no vendor key other than Cloudflare's.
@@ -148,7 +156,7 @@ cd examples/demo && node ../../packages/cli/dist/bin.js review
 
 ## Status
 
-Builds and runs end to end on sample data. The hosted admin (Worker + Workflows) and the CLI share one pipeline. Not yet run against a live site or a real Cloudflare account. Known gaps: the AI Search item upload follows the docs but is unexercised against a live instance; Analytics Engine retention (three months) is Cloudflare's and cannot be shortened, so sites that must not keep search text should set `help.searchLog` to `counts` or `none`.
+The crawl and the glossary have been run against a live site and work. The tooltips are built but not yet fully tested on a live site. It builds and runs end to end on sample data, and the hosted admin (Worker + Workflows) and the CLI share one pipeline. Only terms and FAQs the owner explicitly kept in review are published. Known gaps: the AI Search item upload follows the docs but is unexercised against a live instance; Analytics Engine retention (three months) is Cloudflare's and cannot be shortened, so sites that must not keep search text should set `help.searchLog` to `counts` or `none`.
 
 ## License
 

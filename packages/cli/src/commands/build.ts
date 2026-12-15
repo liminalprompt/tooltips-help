@@ -1,9 +1,9 @@
 import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import pc from "picocolors";
 import { isKept, renderGlossaryFiles, renderHelpFiles, renderAgentFiles, robotsSnippet, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
 import { loadConfig, readState, writeState } from "../state.js";
+import { clientScript, workerScript } from "../paths.js";
 
 /** Emit the reviewed bundle, the client script, the Worker, and the static pages into dist/. */
 export async function build() {
@@ -33,12 +33,9 @@ export async function build() {
   writeFileSync("dist/bundle.json", JSON.stringify(bundle));
   writeState("bundle", bundle);
 
-  const here = dirname(fileURLToPath(import.meta.url));
-  const clientDist = join(here, "..", "..", "..", "client", "dist", "tooltips-help.js");
-  if (existsSync(clientDist)) copyFileSync(clientDist, "dist/tooltips-help.js");
+  if (existsSync(clientScript)) copyFileSync(clientScript, "dist/tooltips-help.js");
   else console.log(pc.yellow("Client not built yet; run pnpm build in packages/client."));
-  const workerDist = join(here, "..", "..", "..", "worker", "dist", "index.js");
-  if (existsSync(workerDist)) copyFileSync(workerDist, "dist/worker.js");
+  if (existsSync(workerScript)) copyFileSync(workerScript, "dist/worker.js");
   else console.log(pc.yellow("Worker not built yet; run pnpm build in packages/worker."));
 
   const brand = readState<SiteBrand>("brand") ?? DEFAULT_BRAND(bundle.siteName);

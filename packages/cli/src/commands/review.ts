@@ -1,11 +1,11 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import pc from "picocolors";
 import { readState, writeState, loadConfig } from "../state.js";
 import { fetchStats } from "../analytics.js";
 import { writeFileSync } from "node:fs";
+import { uiDir } from "../paths.js";
 
 /**
  * Serves the review UI (packages/ui) and a tiny JSON API over the .tooltips-help state.
@@ -13,8 +13,6 @@ import { writeFileSync } from "node:fs";
  * variants, FAQs, tweak prompts, set profiles, and see the size suggestion.
  */
 export async function review(opts: { port: string }) {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const uiDir = join(here, "..", "..", "..", "ui", "public");
   const port = Number(opts.port);
   const STATE_KEYS = ["pages", "digests", "faqs", "terms", "size-suggestion", "brand"];
 
