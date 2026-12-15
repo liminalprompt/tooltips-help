@@ -52,11 +52,13 @@ async function renderSiteBrand() {
   }
 }
 
+// Kept = the owner reached it and kept it. Generation sets approved: true as a default, so approved alone is not enough (same rule as isKept in core).
+function isKept(item) { return item.approved === true && item.reviewed === true; }
 function counts() {
-  const kept = state.terms.filter((t) => t.approved).length;
+  const kept = state.terms.filter(isKept).length;
   const unreviewed = state.terms.filter((t) => !t.reviewed).length;
-  const faqs = state.faqs.filter((f) => f.approved).length;
-  return { kept, unreviewed, faqs, skipped: state.terms.filter((t) => t.reviewed && !t.approved).length };
+  const faqs = state.faqs.filter(isKept).length;
+  return { kept, unreviewed, faqs, skipped: state.terms.filter((t) => t.reviewed && !t.approved).length, faqsUnreviewed: state.faqs.filter((f) => !f.reviewed).length };
 }
 function updateStatus() {
   const c = counts();
@@ -112,7 +114,7 @@ function renderOverview() {
   $("#ov-actions").innerHTML = actions.join("");
   const stat = (k, v, d, small) => `<div class="stat"><h3>${k}</h3><div class="v ${small ? "small" : ""}">${v}</div><div class="d">${d}</div></div>`;
   const pagesCrawled = st?.counts?.pages ?? state.size?.pages ?? 0;
-  const glossary = state.terms.filter((t) => t.approved && t.glossaryPage).length;
+  const glossary = state.terms.filter((t) => isKept(t) && t.glossaryPage).length;
   $("#ov-stats").innerHTML = [
     stat("Words kept", c.kept, `${glossary} with their own page`),
     stat("Questions", c.faqs, `of ${state.faqs.length} found`),
@@ -260,7 +262,7 @@ function handoffMarkdown(st) {
   const pats = [help && `${help}/*`, gl && `${gl}/*`, ...(agents ? ["/llms.txt", "/llms-full.txt", "/glossary.json"] : [])].filter(Boolean);
   const pagesOrigin = cfg.pagesOrigin || "";
   const wantFolder = !!pagesOrigin;
-  const kept = state.terms.filter((t) => t.approved).length, faqs = state.faqs.filter((f) => f.approved).length;
+  const kept = state.terms.filter(isKept).length, faqs = state.faqs.filter(isKept).length;
   const L = [];
   L.push(`# tooltips.help on ${host || siteUrl}: developer handoff`, "", `Generated ${new Date().toISOString().slice(0, 10)} from the admin at ${origin}/admin/.`, "");
   L.push("## What already exists", "", `- Worker: ${origin} (a Cloudflare Worker in the site owner's account). Admin at ${origin}/admin/, password-protected; ask the owner.`,
@@ -518,7 +520,7 @@ function renderDrawer() {
       <span class="chars ${v.text.length > MAX ? "over" : ""}">${v.text.length} / ${MAX}${v.text.length > MAX ? " · too long, will be cut" : ""}</span></div>`).join("")}</section>
     <section><label class="check"><input type="checkbox" data-gp ${t.glossaryPage ? "checked" : ""}>Own glossary page</label></section>
     <section class="row">
-      ${t.approved ? `<button class="btn quiet" data-skip>Skip this word</button>` : `<button class="btn ink" data-keep>Keep this word</button>`}
+      ${isKept(t) ? `<button class="btn quiet" data-skip>Skip this word</button>` : `<button class="btn ink" data-keep>Keep this word</button>`}
       <button class="btn quiet" data-close>Close</button>
       <span class="mono dim" style="margin-left:auto">saves as you type</span>
     </section>`;
@@ -538,14 +540,18 @@ window.openWord = (id) => { state.selected = id; state.filter = "all"; $("#term-
 function renderFaqs() {
   const list = $("#faq-list");
   if (!state.faqs.length) return (list.innerHTML = `<p class="dim" style="padding-top:16px">No questions yet.</p>`);
-  list.innerHTML = state.faqs.map((f, i) => `
-    <div class="rowitem ${f.approved ? "" : "off"}">
+  const pending = state.faqs.filter((f) => !f.reviewed).length;
+  const bulk = pending ? `<div class="row" style="padding:14px 0"><span class="dim">${pending} ${pending === 1 ? "question is" : "questions are"} not reviewed yet and will not publish.</span> <button class="btn quiet" id="faq-keep-all">Keep all ${pending}</button></div>` : "";
+  list.innerHTML = bulk + state.faqs.map((f, i) => `
+    <div class="rowitem ${isKept(f) ? "" : "off"}">
       <div class="q">${esc(f.question)}</div>
-      <div class="meta">${f.topic ? `<span>${esc(f.topic)}</span>` : ""}<span data-i="${i}">${includeToggle(f.approved)}</span></div>
+      <div class="meta">${f.topic ? `<span>${esc(f.topic)}</span>` : ""}<span data-i="${i}">${includeToggle(isKept(f))}</span></div>
       <p>${esc(f.answer)}</p>
       ${f.sourceUrls?.length ? `<span class="src">from ${f.sourceUrls.map(esc).join(", ")}</span>` : ""}
     </div>`).join("");
-  list.querySelectorAll("[data-i] .toggle").forEach((b) => (b.onclick = () => { const f = state.faqs[b.parentElement.dataset.i]; f.approved = !f.approved; api.put("faqs", state.faqs); renderFaqs(); updateStatus(); }));
+  list.querySelectorAll("[data-i] .toggle").forEach((b) => (b.onclick = () => { const f = state.faqs[b.parentElement.dataset.i]; f.approved = !isKept(f); f.reviewed = true; api.put("faqs", state.faqs); renderFaqs(); updateStatus(); }));
+  const all = $("#faq-keep-all");
+  if (all) all.onclick = () => { state.faqs.forEach((f) => { if (!f.reviewed) { f.approved = true; f.reviewed = true; } }); api.put("faqs", state.faqs); renderFaqs(); updateStatus(); };
 }
 
 function renderPersonalize() {

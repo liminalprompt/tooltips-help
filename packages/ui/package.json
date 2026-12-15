@@ -5,6 +5,7 @@
   "description": "Admin UI served by `tooltips-help review` and by the Worker at /admin. Plain HTML, CSS and JS, no build step.",
   "scripts": {
     "build": "echo 'static'",
-    "typecheck": "echo 'static'"
+    "typecheck": "echo 'static'",
+    "test": "node --test \"test/*.test.mjs\""
   }
 }

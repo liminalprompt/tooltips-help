@@ -1,4 +1,4 @@
-import { renderGlossaryFiles, renderHelpFiles, renderAgentFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
+import { isKept, renderGlossaryFiles, renderHelpFiles, renderAgentFiles, customCssTemplate, DEFAULT_BRAND, type Bundle, type Faq, type Term, type SiteBrand, type OutFile } from "@tooltips-help/core";
 import type { Env } from "./env.js";
 import { getConfig, getState, setJob, setState } from "./state.js";
 
@@ -12,9 +12,9 @@ export async function publish(env: Env, origin: string): Promise<{ terms: number
   if (!cfg) throw new Error("No site configured.");
   await setJob(env, "publish", { status: "running", message: "Building", done: 0, total: 3 });
 
-  const terms = ((await getState<Term[]>(env, "terms")) ?? []).filter((t) => t.approved);
-  const faqs = ((await getState<Faq[]>(env, "faqs")) ?? []).filter((f) => f.approved);
-  if (!terms.length) throw new Error("No approved words yet. Review first.");
+  const terms = ((await getState<Term[]>(env, "terms")) ?? []).filter(isKept);
+  const faqs = ((await getState<Faq[]>(env, "faqs")) ?? []).filter(isKept);
+  if (!terms.length) throw new Error("No kept words yet. Review first.");
 
   const bundle: Bundle = {
     version: 1,
@@ -81,7 +81,7 @@ async function pagesServedAt(origin: string, path: string): Promise<boolean> {
   } catch { return false; }
 }
 
-/** One Markdown item per approved FAQ and term, named by id so search chunks map back. */
+/** One Markdown item per kept FAQ and term, named by id so search chunks map back. */
 async function syncSearchItems(env: Env, bundle: Bundle): Promise<void> {
   const items = env.HELP_SEARCH!.items;
   const existing = new Map<string, string>();

@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "description": "Self-hosted, personalized glossary tooltips for any website. Crawl, generate, review, deploy to your own Cloudflare account.",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@9",
+  "packageManager": "pnpm@9.15.9",
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "dev:cli": "pnpm --filter @tooltips-help/cli dev",
     "dev:worker": "pnpm --filter @tooltips-help/worker dev",
-    "deploy": "pnpm run build && node scripts/ensure-ai-search.mjs && wrangler deploy"
+    "deploy": "pnpm run build && node scripts/ensure-ai-search.mjs && wrangler deploy",
+    "test": "pnpm -r --if-present test"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

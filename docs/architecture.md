@@ -49,7 +49,7 @@ Every arrow stays inside the owner's Cloudflare account. The only outbound traff
 
 ## The three things that are deliberately separate
 
-1. **Generation is one-time and reviewed.** Models write text only during the generate run. Everything a visitor can see was approved in the review UI.
+1. **Generation is one-time and reviewed.** Models write text only during the generate run. Everything a visitor can see was explicitly kept in the review UI: publish includes a word or question only when the owner reached it and kept it (`approved` and `reviewed`, `isKept` in core).
 2. **Decisions at runtime only pick.** `/decide` and `/search` can choose among approved texts or decline. They never produce text.
 3. **Personalization is optional.** With it off, every visitor gets the plain definition and no model is called at runtime. See [personalization.md](personalization.md).
 

@@ -87,9 +87,9 @@ Both wrap their body so a thrown error is written to the job record before the W
 
 `publish.ts`:
 
-1. Reads approved terms and FAQs, builds a `Bundle` (approved framings only), writes it to `bundle` and `state:bundle`.
+1. Reads the terms and FAQs the owner kept (`approved` and `reviewed` both true, see `isKept` in core; generation sets `approved: true` as a default, so approved alone never publishes), builds a `Bundle` (approved framings only), writes it to `bundle` and `state:bundle`.
 2. Renders glossary and help files with `renderGlossaryFiles` and `renderHelpFiles` from core. Writes each to `page:<path>`. Creates `page:<base>/custom.css` only if it does not exist. Deletes pages listed in the previous `pages:index` that are not in the new one.
-3. If `help.enabled` and `HELP_SEARCH` is bound: lists existing items, uploads one Markdown item per approved FAQ (`faq-N.md`) and term (`term-N.md`), deletes items no longer wanted.
+3. If `help.enabled` and `HELP_SEARCH` is bound: lists existing items, uploads one Markdown item per kept FAQ (`faq-N.md`) and term (`term-N.md`), deletes items no longer wanted.
 
 ## Decision path
 
