@@ -105,12 +105,22 @@
     padding-bottom: 14px;
   }
   .wordmark { font-family: var(--serif); font-size: 22px; text-decoration: none; color: var(--ink); white-space: nowrap; }
-  /* Hero wordmark: dotted tooltip-style underline under "tooltips" only */
-  h1.wordmark .wm-term {
-    text-decoration: underline dotted;
-    text-decoration-thickness: 0.06em;
-    text-underline-offset: 0.12em;
-    text-decoration-skip-ink: auto;
+  /* Wordmark: dotted tooltip-style underline under "tooltips" only (hero and header).
+     Drawn as a row of round dots placed below the "p" descender, so no dot is sliced
+     by skip-ink or by the "p"; "round" keeps the end dots whole at every size. */
+  h1.wordmark .wm-term,
+  header.site .wordmark .wm-term {
+    text-decoration: none;
+    padding-bottom: 0.14em;
+    background-image: radial-gradient(circle, currentColor 0.036em, transparent 0.044em);
+    background-size: 0.19em 0.1em;
+    background-repeat: round no-repeat;
+    background-position: 0 100%;
+  }
+  header.site .wordmark .wm-term {
+    padding-bottom: 0.17em;
+    background-image: radial-gradient(circle, currentColor 0.046em, transparent 0.056em);
+    background-size: 0.2em 0.13em;
   }
   .wordmark .tld {
     display: inline-block;
@@ -396,7 +406,7 @@
 
 <header class="site">
   <div class="wrap">
-    <a class="wordmark" href="#top">tooltips.<span class="tld">help</span></a>
+    <a class="wordmark" href="#top"><span class="wm-term">tooltips</span>.<span class="tld">help</span></a>
     <nav class="top" aria-label="Page">
       <a href="#how">How it works</a>
       <a href="#compare">Compare</a>
