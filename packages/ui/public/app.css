@@ -38,6 +38,9 @@ pre code{background:none;color:inherit;padding:0}
 .bar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;min-height:60px}
 .brand{font:500 22px/1 var(--serif);letter-spacing:-.01em;text-decoration:none;padding:18px 0;white-space:nowrap}
 .brand .hl{margin-left:1px}
+/* Brand: dotted tooltip-style underline under "tooltips" only, drawn as round dots below the "p" descender.
+   The bottom padding is offset by a negative margin, so the 60px top bar height is unchanged. */
+.brand .wm-term{padding-bottom:.17em;margin-bottom:-.17em;background-image:radial-gradient(circle,currentColor .046em,transparent .056em);background-size:.2em .13em;background-repeat:round no-repeat;background-position:0 100%}
 /* The site being worked on: its logo if the crawl found one, else its hostname. */
 .site{display:inline-flex;align-items:center;gap:8px;font:500 13px/1 var(--mono);color:var(--fg2);text-decoration:none;padding-left:16px;border-left:1px solid var(--rule);white-space:nowrap}
 .site img{height:18px;max-width:150px;display:block}
