@@ -105,11 +105,12 @@
     padding-bottom: 14px;
   }
   .wordmark { font-family: var(--serif); font-size: 22px; text-decoration: none; color: var(--ink); white-space: nowrap; }
-  /* Wordmark: dotted tooltip-style underline under "tooltips" only (hero and header).
+  /* Wordmark: dotted tooltip-style underline under "tooltips" only (hero, header and footer).
      Drawn as a row of round dots placed below the "p" descender, so no dot is sliced
      by skip-ink or by the "p"; "round" keeps the end dots whole at every size. */
   h1.wordmark .wm-term,
-  header.site .wordmark .wm-term {
+  header.site .wordmark .wm-term,
+  footer.site .wordmark .wm-term {
     text-decoration: none;
     padding-bottom: 0.14em;
     background-image: radial-gradient(circle, currentColor 0.036em, transparent 0.044em);
@@ -121,6 +122,13 @@
     padding-bottom: 0.17em;
     background-image: radial-gradient(circle, currentColor 0.046em, transparent 0.056em);
     background-size: 0.2em 0.13em;
+  }
+  /* Footer wordmark (18px): same round-dot underline, slightly larger dots so they stay crisp.
+     The padding stays inside the footer's line, so the row and baseline are unchanged. */
+  footer.site .wordmark .wm-term {
+    padding-bottom: 0.18em;
+    background-image: radial-gradient(circle, currentColor 0.05em, transparent 0.062em);
+    background-size: 0.21em 0.14em;
   }
   .wordmark .tld {
     display: inline-block;
@@ -790,7 +798,7 @@ cd examples/demo &amp;&amp; node ../../packages/cli/dist/bin.js review</code></p
 
 <footer class="site">
   <div class="wrap">
-    <span><span class="wordmark" style="font-size:18px">tooltips.<span class="tld">help</span></span> · Apache-2.0</span>
+    <span><span class="wordmark" style="font-size:18px"><span class="wm-term">tooltips</span>.<span class="tld">help</span></span> · Apache-2.0</span>
     <nav aria-label="Footer">
       <a href="/">Home</a>
       <a href="https://liminalprompt.com">Made by Liminal Prompt</a>
