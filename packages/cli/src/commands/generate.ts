@@ -1,7 +1,7 @@
 import pc from "picocolors";
 import {
-  buildCandidates, runBrand, runDigest, runFaqs, runTerms, runVariants,
-  type CrawledPage, type PipelineOpts, type Prompts, type Term,
+  buildCandidates, resolveWriter, runBrand, runDigest, runFaqs, runTerms, runVariants,
+  type CrawledPage, type JsonModel, type PipelineOpts, type Prompts, type Term,
 } from "@tooltips-help/core";
 import { loadPrompt } from "@tooltips-help/core/prompts";
 import { loadConfig, readState, writeState } from "../state.js";
@@ -14,8 +14,14 @@ export async function generate(opts: { quality?: boolean; stale?: boolean }) {
   const ai = new WorkersAI(cfg);
   const siteName = cfg.site.name ?? new URL(cfg.site.url).hostname;
   const copyModel = opts.quality || cfg.generation.useQualityTier ? cfg.models.copywriteQuality : cfg.models.copywrite;
+  // Optional external writer for FAQs, terms and framings. Digest and brand stay on Workers AI.
+  const writer = resolveWriter(process.env);
+  if (writer) console.log(pc.dim(`External writer active: FAQs, terms and framings go to ${process.env.WRITER_API_URL} (model ${writer.model}).`));
+  const writerAi = writer?.ai ?? ai;
+  const writerModels = writer ? { ...cfg.models, extract: writer.model } : cfg.models;
+  const writerCopyModel = writer ? writer.model : copyModel;
   const prompts: Prompts = { digest: loadPrompt("digest"), faqs: loadPrompt("faqs"), terms: loadPrompt("terms"), variants: loadPrompt("variants"), brand: loadPrompt("brand") };
-  if (opts.stale) return rewriteStale(cfg, ai, copyModel, prompts, siteName);
+  if (opts.stale) return rewriteStale(cfg, writerAi, writerCopyModel, prompts, siteName);
   const o: PipelineOpts = {
     siteName, siteUrl: cfg.site.url, faqTarget: cfg.generation.faqTarget, glossaryTarget: cfg.generation.glossaryTarget,
     glossaryFloor: cfg.generation.glossaryFloor, glossaryCeiling: cfg.generation.glossaryCeiling,
@@ -30,7 +36,7 @@ export async function generate(opts: { quality?: boolean; stale?: boolean }) {
 
   const digests = await runDigest(ai, cfg.models, prompts, o, pages, (d, t) => process.stdout.write(pc.dim(`digest ${d}/${t}\r`)));
   writeState("digests", digests);
-  const faqs = await runFaqs(ai, cfg.models, prompts, o, digests);
+  const faqs = await runFaqs(writerAi, writerModels, prompts, o, digests);
   writeState("faqs", faqs);
 
   const { candidates, suggestion } = buildCandidates(digests, pages, faqs);
@@ -39,9 +45,9 @@ export async function generate(opts: { quality?: boolean; stale?: boolean }) {
   const target = o.glossaryTarget ?? sug.suggested;
   console.log(pc.cyan(`Glossary size: ${target} (${o.glossaryTarget ? "from config" : "suggested"}). ${sug.reasoning.join(" ")}`));
 
-  const terms: Term[] = await runTerms(ai, cfg.models, prompts, o, candidates, faqs, target, pages.length);
+  const terms: Term[] = await runTerms(writerAi, writerModels, prompts, o, candidates, faqs, target, pages.length);
   for (const t of terms) {
-    t.variants = await runVariants(ai, copyModel, prompts, o, t);
+    t.variants = await runVariants(writerAi, writerCopyModel, prompts, o, t);
     process.stdout.write(pc.dim("."));
   }
   console.log();
@@ -58,7 +64,7 @@ export async function generate(opts: { quality?: boolean; stale?: boolean }) {
 }
 
 /** `generate --stale`: rewrite framings only for terms edited in review, keeping each framing's approve/skip choice. */
-async function rewriteStale(cfg: ReturnType<typeof loadConfig>, ai: WorkersAI, copyModel: string, prompts: Prompts, siteName: string) {
+async function rewriteStale(cfg: ReturnType<typeof loadConfig>, ai: JsonModel, copyModel: string, prompts: Prompts, siteName: string) {
   const terms = readState<Term[]>("terms") ?? [];
   const stale = terms.filter((t) => t.variantsStale);
   if (!stale.length) { console.log("No edited definitions to rewrite."); return; }
