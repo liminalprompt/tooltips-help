@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tooltips.help</title>
 <meta name="description" content="Quality help content for any website, readable by your users' favorite AI assistant too. Open source, one Cloudflare Worker in your own account.">
-<meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -419,6 +418,7 @@
       <a href="#how">How it works</a>
       <a href="#compare">Compare</a>
       <a href="/faq">FAQ</a>
+      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
     </nav>
   </div>
 </header>
@@ -434,8 +434,9 @@
         <p class="lede">Quality help content for any website, readable by your users' favorite AI assistant too.</p>
       </div>
       <div class="actions">
-        <a class="btn" href="/faq">Read the FAQ</a>
-        <a href="#how">How it works</a>
+        <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help">Deploy to Cloudflare</a>
+        <a class="btn ghost" href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
+        <a href="/faq">FAQ</a>
       </div>
     </div>
     <figure>
@@ -601,18 +602,21 @@ resume  a returning visitor</code></pre>
   <div class="wrap cols">
     <div>
       <h2>Install one Worker in your own Cloudflare account.</h2>
-      <p class="muted"><b>Source opens soon.</b> The one-click Deploy to Cloudflare button goes here when it does.</p>
+      <div class="actions" style="margin: 0 0 24px">
+        <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help">Deploy to Cloudflare</a>
+        <a class="btn ghost" href="https://github.com/liminalprompt/tooltips-help">GitHub repo</a>
+      </div>
       <ol>
         <li><b>Open the admin</b> at your Worker's address and set a password.</li>
         <li><b>Crawl</b> your site, then <b>Generate</b>.</li>
         <li><b>Review</b> the cards.</li>
         <li><b>Publish</b>, then add the script tag.</li>
       </ol>
-      <p>Prefer a terminal? The CLI runs the same pipeline and is not published yet. <a href="/faq#cli">CLI commands</a>.</p>
-      <p>Questions or want early access: <a href="mailto:start@tooltips.help">start@tooltips.help</a></p>
+      <p>Prefer a terminal? The CLI runs the same pipeline from a clone of the source. It is not published to npm yet. <a href="/faq#cli">CLI commands</a>.</p>
+      <p>Questions: <a href="mailto:start@tooltips.help">start@tooltips.help</a></p>
     </div>
     <div class="status">
-      <p><b>Status.</b> Early preview. The crawl and the glossary have been run against a live site and work; the tooltips are built but not yet fully tested on one. The source opens soon. <a href="/faq#status">Known gaps</a>.</p>
+      <p><b>Status.</b> The crawl and the glossary have been run against a live site and work; the tooltips are built but not yet fully tested on one. <a href="/faq#status">Known gaps</a>.</p>
     </div>
   </div>
 </section>
@@ -626,7 +630,7 @@ resume  a returning visitor</code></pre>
       <a href="/faq">FAQ</a>
       <a href="https://liminalprompt.com">Made by Liminal Prompt</a>
       <a href="mailto:start@tooltips.help">start@tooltips.help</a>
-      <span style="display:inline-block;padding:4px 0">Source opens soon</span>
+      <a href="https://github.com/liminalprompt/tooltips-help">GitHub</a>
     </nav>
   </div>
 </footer>

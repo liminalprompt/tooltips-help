@@ -4,7 +4,9 @@
 
 tooltips.help crawls a website, proposes the terms its visitors may not know plus a set of FAQs, and lets the owner review them one card at a time. Publishing writes tooltips for the site, static glossary pages, a help center with search, and files for AI assistants (llms.txt, llms-full.txt, a JSON feed and Markdown copies of each page). Personalization is off by default; when on, a model only picks among framings the owner already approved and never writes copy.
 
-Status: early preview. The crawl and the glossary have been run against a live site and work. The tooltips are built but not yet fully tested on a live site. The source is not public yet.
+Status: The crawl and the glossary have been run against a live site and work. The tooltips are built but not yet fully tested on a live site.
+
+Source: [liminalprompt/tooltips-help on GitHub](https://github.com/liminalprompt/tooltips-help). Deploy to your own Cloudflare account: [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/liminalprompt/tooltips-help). The CLI runs from a clone of the source and is not published to npm yet.
 
 ## Pages
 
