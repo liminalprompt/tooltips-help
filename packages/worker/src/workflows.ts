@@ -1,6 +1,6 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import {
-  buildCandidates, runBrand, runDigest, runFaqs, runTerms, runVariants, chunk, jsonFormat, parseModelJson, DIGEST_BATCH,
+  buildCandidates, resolveWriter, runBrand, runDigest, runFaqs, runTerms, runVariants, chunk, jsonFormat, parseModelJson, DIGEST_BATCH,
   type CrawledPage, type Digest, type Faq, type JsonModel, type PipelineOpts, type Prompts, type Term,
 } from "@tooltips-help/core";
 import digestMd from "@tooltips-help/core/prompts/digest.md";
@@ -90,14 +90,22 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
       variantMaxChars: cfg.generation.variantMaxChars, glossaryPages: cfg.glossaryPages.enabled,
     };
     const say = (message: string, done?: number, total?: number) => setJob(env, "generate", { status: "running", message, done, total });
-    return { env, cfg, ai: bindingModel(env), siteName, copyModel, o, say };
+    // Optional external writer for the prose steps. Digest and brand stay on Workers AI.
+    const writer = resolveWriter(env);
+    const ai = bindingModel(env);
+    return {
+      env, cfg, ai, siteName, o, say,
+      writerAi: writer?.ai ?? ai,
+      writerModels: writer ? { ...cfg.models, extract: writer.model } : cfg.models,
+      writerCopyModel: writer ? writer.model : copyModel,
+    };
   }
 
   /** Rewrite the framings of terms whose definition was edited in review. Nothing else is touched. */
   private async rewriteStale(event: WorkflowEvent<GenerateParams>, step: WorkflowStep) {
     const s = await this.setup(event);
     if (!s) { await setJob(this.env, "generate", { status: "error", message: "No site configured." }); return; }
-    const { env, ai, copyModel, o, say } = s;
+    const { env, writerAi, writerCopyModel, o, say } = s;
     const staleIds = ((await getState<Term[]>(env, "terms")) ?? []).filter((t) => t.variantsStale).map((t) => t.id);
     if (!staleIds.length) { await setJob(env, "generate", { status: "done", message: "No edited definitions to rewrite.", done: 1, total: 1 }); return; }
     await say(`Rewriting framings for ${staleIds.length} edited ${staleIds.length === 1 ? "word" : "words"}`, 0, staleIds.length);
@@ -110,7 +118,7 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
           if (!ids.has(t.id) || !t.variantsStale) continue;
           // Keep the reviewer's approve/skip choice per framing; only the text is new.
           const approvedBefore = new Set(t.variants.filter((v) => v.approved).map((v) => v.framing));
-          const fresh = await runVariants(ai, copyModel, PROMPTS, o, t);
+          const fresh = await runVariants(writerAi, writerCopyModel, PROMPTS, o, t);
           t.variants = fresh.map((v) => ({ ...v, approved: approvedBefore.has(v.framing) }));
           t.variantsStale = false;
         }
@@ -125,7 +133,7 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
     const s = await this.setup(event);
     const pages = (await getState<CrawledPage[]>(this.env, "pages")) ?? [];
     if (!s || !pages.length) { await setJob(this.env, "generate", { status: "error", message: "No crawl yet." }); return; }
-    const { env, cfg, ai, siteName, copyModel, o, say } = s;
+    const { env, cfg, ai, siteName, writerAi, writerModels, writerCopyModel, o, say } = s;
     await say("Reading your pages", 0, 5);
 
     // One Workflow step per batch of pages. A step may run at most 10 minutes, and a single
@@ -162,7 +170,7 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
     for (const [g, group] of faqGroups.entries()) {
       await step.do(`faqs ${g + 1} of ${faqGroups.length}`, { retries: { limit: 2, delay: "10 seconds" }, timeout: "8 minutes" }, async () => {
         const share = Math.max(5, Math.ceil(o.faqTarget * group.length / Math.max(digests, 1)));
-        const part = await runFaqs(ai, cfg.models, PROMPTS, { ...o, faqTarget: share }, group);
+        const part = await runFaqs(writerAi, writerModels, PROMPTS, { ...o, faqTarget: share }, group);
         const all = (await getState<Faq[]>(env, "faqs")) ?? [];
         const merged = [...all, ...part].map((f, i) => ({ ...f, id: `faq-${i + 1}` }));
         await setState(env, "faqs", merged);
@@ -195,7 +203,7 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
         const group = all.slice(g * TERM_GROUP, g * TERM_GROUP + TERM_GROUP);
         const faqs = (await getState<Faq[]>(env, "faqs")) ?? [];
         const share = Math.max(3, Math.ceil(target * group.length / Math.max(all.length, 1)));
-        const part = await runTerms(ai, cfg.models, PROMPTS, o, group, faqs, share, pages.length);
+        const part = await runTerms(writerAi, writerModels, PROMPTS, o, group, faqs, share, pages.length);
         const have = (await getState<Term[]>(env, "terms")) ?? [];
         const merged = [...have, ...part].map((t, i) => ({ ...t, id: `term-${i + 1}` }));
         await setState(env, "terms", merged);
@@ -210,7 +218,7 @@ export class GenerateWorkflow extends WorkflowEntrypoint<Env, GenerateParams> {
     for (let g = 0; g < groups; g++) {
       await step.do(`variants ${g + 1}/${groups}`, { retries: { limit: 2, delay: "10 seconds" } }, async () => {
         const terms = (await getState<Term[]>(env, "terms")) ?? [];
-        for (const t of terms.slice(g * 10, g * 10 + 10)) if (!t.variants.length) t.variants = await runVariants(ai, copyModel, PROMPTS, o, t);
+        for (const t of terms.slice(g * 10, g * 10 + 10)) if (!t.variants.length) t.variants = await runVariants(writerAi, writerCopyModel, PROMPTS, o, t);
         await setState(env, "terms", terms);
       });
       await say(`Framings written for ${Math.min((g + 1) * 10, termCount)} of ${termCount} words`, 3, 5);

@@ -117,6 +117,24 @@ All run on Workers AI under your token. Every default is available on the Worker
 | Variants | `@cf/openai/gpt-oss-120b` | `--quality` swaps to `@cf/zai-org/glm-5.3` (Workers Paid) |
 | Decide | `@cf/cloudflare/clef-flash` | ~40 ms median, picks only |
 
+The prompts behind these steps are plain Markdown, so you can read exactly what the models are told and edit them: [digest](packages/core/src/prompts/digest.md), [FAQs](packages/core/src/prompts/faqs.md), [terms](packages/core/src/prompts/terms.md), [variants](packages/core/src/prompts/variants.md) and [brand](packages/core/src/prompts/brand.md).
+
+### Optional: bring your own writer model
+
+The default setup runs entirely on Workers AI and needs no external keys.
+
+If you would rather have a different model write the FAQs, the term definitions and the five framings, set these three values, as Worker secrets or as environment variables for the CLI:
+
+- `WRITER_API_KEY`
+- `WRITER_API_URL`
+- `WRITER_MODEL`
+
+Those steps then go to any OpenAI-compatible Chat Completions endpoint that supports JSON-schema output, for example `https://api.slashy.com/v1` with model `prose`. If you set the key without the other two, generation stops with an error that says what is missing.
+
+Digest, brand extraction, search and every visitor-facing runtime route stay on Cloudflare.
+
+Privacy: when this is enabled, page summaries and term candidates are sent to that endpoint during generation, and only during generation. Visitors never reach it. Leave `WRITER_API_KEY` unset and nothing leaves Cloudflare.
+
 ## Admin UI design
 
 The admin is set like a dictionary page: Newsreader for words and headings, IBM Plex Sans for the interface, IBM Plex Mono for paths and numbers, loaded from Google Fonts with system fallbacks. Ink on white, hairline rules instead of boxes, and one highlighter yellow that marks the same thing it marks on your site: the word that gets help. Every color is a variable at the top of `packages/ui/public/app.css`; there is no build step and no dependency.

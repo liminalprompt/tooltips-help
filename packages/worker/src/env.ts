@@ -39,6 +39,16 @@ export interface Env {
    */
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
+  /**
+   * Optional external writer for FAQs, term definitions and the five framings: any OpenAI-compatible
+   * Chat Completions endpoint with JSON-schema output. Set all three as Worker secrets, or leave all unset
+   * to stay on Workers AI. WRITER_API_KEY is the bearer token.
+   */
+  WRITER_API_KEY?: string;
+  /** Base URL of the writer endpoint, such as https://api.slashy.com/v1. */
+  WRITER_API_URL?: string;
+  /** Model name sent to the writer endpoint, such as prose. */
+  WRITER_MODEL?: string;
   /** Optional per-visitor rate limit on /decide, /search and /events. See wrangler.toml. */
   RATE_LIMIT?: RateLimit;
 }

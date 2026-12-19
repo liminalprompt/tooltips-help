@@ -5,3 +5,4 @@ export * from "./ranking.js";
 export * from "./schemas.js";
 export * from "./pipeline.js";
 export * from "./render.js";
+export * from "./openai-model.js";
