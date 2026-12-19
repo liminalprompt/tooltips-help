@@ -34,7 +34,7 @@ test("normalizes trailing slashes and sends auth, json_schema payload and model 
   assert.equal(c.init.headers["Content-Type"], "application/json");
   assert.equal(c.body.model, "prose");
   assert.deepEqual(c.body.messages, [{ role: "system", content: "sys" }, { role: "user", content: "usr" }]);
-  assert.deepEqual(c.body.response_format, { type: "json_schema", json_schema: { name: "output", strict: true, schema } });
+  assert.deepEqual(c.body.response_format, { type: "json_schema", json_schema: { name: "output", strict: true, schema: { ...schema, additionalProperties: false } } });
   assert.equal(c.body.max_tokens, 16384);
 });
 
@@ -90,4 +90,56 @@ test("resolveWriter returns the writer when all three are set", async () => {
   assert.deepEqual(await w.ai.json("ignored", "s", "u", schema), { a: "ok" });
   assert.equal(calls[0].url, "https://api.slashy.com/v1/chat/completions");
   assert.equal(calls[0].body.model, "prose");
+});
+
+async function loadSchemas() {
+  return import(new URL("../dist/schemas.js", import.meta.url).href);
+}
+
+function checkStrict(node, path = "$") {
+  if (Array.isArray(node)) { node.forEach((n, i) => checkStrict(n, path + "[" + i + "]")); return; }
+  if (!node || typeof node !== "object") return;
+  if (node.type === "object") {
+    assert.equal(node.additionalProperties, false, path + " missing additionalProperties: false");
+    for (const k of Object.keys(node.properties ?? {})) assert.ok((node.required ?? []).includes(k), path + "." + k + " not in required");
+  }
+  for (const v of Object.values(node)) checkStrict(v, path);
+}
+
+for (const name of ["FAQS_SCHEMA", "TERMS_SCHEMA", "VARIANTS_SCHEMA"]) {
+  test("sends a strict-mode schema for " + name + " without mutating it", async () => {
+    const { openAiJsonModel } = await load();
+    const schemas = await loadSchemas();
+    const original = schemas[name];
+    const before = structuredClone(original);
+    const calls = mockFetch(200, completion("{}"));
+    await openAiJsonModel({ apiUrl: "https://api.example.com/v1", apiKey: "k" }).json("m", "s", "u", original);
+    const sent = calls[0].body.response_format.json_schema;
+    assert.equal(sent.strict, true);
+    checkStrict(sent.schema);
+    // Nested array-item objects are covered too.
+    const items = Object.values(sent.schema.properties)[0].items;
+    assert.equal(items.type, "object");
+    assert.equal(items.additionalProperties, false);
+    assert.deepEqual(original, before);
+  });
+}
+
+test("toStrictSchema adds missing required keys and recurses into anyOf, oneOf, allOf and $defs", async () => {
+  const { toStrictSchema } = await load();
+  const input = {
+    type: "object",
+    properties: {
+      a: { anyOf: [{ type: "object", properties: { x: { type: "string" } } }, { type: "null" }] },
+      b: { oneOf: [{ type: "object", properties: { y: { type: "string" } }, required: ["y"] }] },
+      c: { allOf: [{ $ref: "#/$defs/d" }] },
+    },
+    required: ["a"],
+    $defs: { d: { type: "object", properties: { z: { type: "string" } } } },
+  };
+  const before = structuredClone(input);
+  const out = toStrictSchema(input);
+  assert.deepEqual(out.required, ["a", "b", "c"]);
+  checkStrict(out);
+  assert.deepEqual(input, before);
 });
