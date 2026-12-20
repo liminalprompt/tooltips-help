@@ -514,6 +514,7 @@
         <h2><a href="#assistants">Assistants</a></h2>
         <ol>
         <li><a href="#what-does-a-publish-write-for-ai-assistants">What does a publish write for AI assistants?</a></li>
+        <li><a href="#doesnt-cloudflare-already-offer-markdown-for-agents-and-ai-search">Doesn't Cloudflare already offer Markdown for Agents and AI Search?</a></li>
         <li><a href="#assistants-look-for-llms-txt-at-my-domain-s-root-the-worker">Assistants look for llms.txt at my domain's root. The Worker is somewhere else.</a></li>
         <li><a href="#can-i-tell-crawlers-how-my-content-may-be-used">Can I tell crawlers how my content may be used?</a></li>
         <li><a href="#why-not-a-chatbot">Why not a chatbot?</a></li>
@@ -694,6 +695,13 @@ style-src   'self' 'unsafe-inline';</code></pre>
       </table>
     </div>
     <p>Each HTML page links to its Markdown twin with <code>rel="alternate"</code> and carries <code>FAQPage</code> and <code>DefinedTerm</code> structured data.</p>
+
+    
+    </article><article class="q" id="doesnt-cloudflare-already-offer-markdown-for-agents-and-ai-search">
+    <h3>Doesn't Cloudflare already offer Markdown for Agents and AI Search? <a class="anchor" href="#doesnt-cloudflare-already-offer-markdown-for-agents-and-ai-search" aria-label="Link to this question">#</a></h3>
+    <p>They solve different layers and work well together. <strong>Markdown for Agents</strong> converts existing HTML pages to Markdown at the edge when a client sends <code>Accept: text/markdown</code>. It requires a Pro, Business, or Enterprise zone (not the Free plan) and only converts pages you already have; it does not write glossary terms, FAQs, inline tooltips, or <code>llms.txt</code> files.</p>
+    <p><strong>Cloudflare AI Search</strong> crawls and indexes existing pages for retrieval and search, and is metered past free limits. <code>tooltips.help</code> binds to AI Search as an optional index and crawler backend, or skips it with the built-in crawler. AI Search does not author or review new help content.</p>
+    <p><code>tooltips.help</code> writes the missing help content, lets you review it one card at a time, and publishes inline tooltips, static glossary pages, a searchable help center, and Markdown and <code>llms.txt</code> files from one Worker that can run on the Free plan.</p>
 
     
     </article><article class="q" id="assistants-look-for-llms-txt-at-my-domain-s-root-the-worker">
