@@ -18,7 +18,7 @@ tooltips-help deploy
 
 Run it from a folder of its own; it keeps its working state in `.tooltips-help/` and writes `dist/`.
 
-Status: early preview. The crawl and the glossary have been run against a live site and work; the tooltips are built but not yet fully tested on a live site. See the project README for known gaps.
+Status: early preview. The crawl, the glossary and the tooltips have been run against a live site and work. See the project README for known gaps.
 
 Source and docs: https://github.com/liminalprompt/tooltips-help
 
