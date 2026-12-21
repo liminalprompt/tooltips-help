@@ -174,7 +174,7 @@ cd examples/demo && node ../../packages/cli/dist/bin.js review
 
 ## Status
 
-The crawl and the glossary have been run against a live site and work. The tooltips are built but not yet fully tested on a live site. It builds and runs end to end on sample data, and the hosted admin (Worker + Workflows) and the CLI share one pipeline. Only terms and FAQs the owner explicitly kept in review are published. Known gaps: the AI Search item upload follows the docs but is unexercised against a live instance; Analytics Engine retention (three months) is Cloudflare's and cannot be shortened, so sites that must not keep search text should set `help.searchLog` to `counts` or `none`.
+The crawl, the glossary and the tooltips have been run against a live site and work. It builds and runs end to end on sample data, and the hosted admin (Worker + Workflows) and the CLI share one pipeline. Only terms and FAQs the owner explicitly kept in review are published. Known gaps: the AI Search item upload follows the docs but is unexercised against a live instance; Analytics Engine retention (three months) is Cloudflare's and cannot be shortened, so sites that must not keep search text should set `help.searchLog` to `counts` or `none`.
 
 ## License
 

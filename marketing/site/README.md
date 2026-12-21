@@ -26,7 +26,7 @@ The source repo is public at <https://github.com/liminalprompt/tooltips-help>, a
 - Neither page carries a robots meta tag. `robots.txt` allows crawling and points to `Sitemap: https://tooltips.help/sitemap.xml`.
 - `llms.txt` links the GitHub repo and the Deploy to Cloudflare URL.
 - The CLI is not on npm yet, so there is no working `npm i -g tooltips-help` line. After npm publish, put it back in the CLI answer and the CLI line on the home page.
-- Status copy says what is true: the crawl and the glossary have been run against a live site and work; the tooltips are built but not yet fully tested on a live site. Rewrite it with whatever the next live test shows.
+- Status copy says what is true: the crawl, the glossary and the tooltips have been run against a live site and work. Rewrite it with whatever the next live test shows.
 - The contact address is `start@tooltips.help`, in the footer of both pages and in the Get started section of the home page.
 
 ## Deploy
